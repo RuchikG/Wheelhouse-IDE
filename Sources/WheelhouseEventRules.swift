@@ -25,9 +25,8 @@ enum WheelhouseEventRules {
     static func tick() {
         ticks += 1
         if ticks % 5 == 1 { readRulesIfChanged() }
-        guard let app = AppDelegate.shared else { return }
-        var managers = app.mainWindowContexts.values.map(\.tabManager)
-        if let main = app.tabManager, !managers.contains(where: { $0 === main }) { managers.append(main) }
+        guard AppDelegate.shared != nil else { return }
+        let managers = WheelhouseWindows.all.map { $0.manager }
         var sightings: [WheelhouseAgentSighting] = []
         var uncertain: Set<UUID> = []
         for workspace in managers.flatMap(\.tabs) {

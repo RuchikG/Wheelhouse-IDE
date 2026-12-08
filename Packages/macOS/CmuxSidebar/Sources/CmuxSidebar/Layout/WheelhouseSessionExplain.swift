@@ -25,8 +25,7 @@ public enum WheelhouseSessionExplain {
         /// session only the history knows.
         case noRecord = "no_record"
         /// An agent of a harness from the list that the app's own scan has not listed: the
-        /// workspace is not a project, is in another window than the active one, or was not
-        /// scanned yet.
+        /// workspace is not a project, or was not scanned yet.
         case notScanned = "not_scanned"
         /// Its harness reported `ended`, which hides it until the next report.
         case reportedEnded = "reported_ended"

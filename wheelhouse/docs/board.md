@@ -72,7 +72,8 @@ Design:
 - **Session history.** Wheelhouse IDE keeps a record of every agent session started in a
   project's terminals: the harness, the session's id, its first prompt, the folder, when it
   started and when it ended. Sub-agents are not separate records, and a session that is resumed
-  stays the same record. The records are in `<home>/sessions/<project>.json`, next to the
+  stays the same record. Every window's terminals count, whichever window is in front; a
+  project open in two windows has the sessions of both. The records are in `<home>/sessions/<project>.json`, next to the
   project files, at most 500 ended sessions per project. In the panel an earlier session shows
   its harness, first prompt, start time and length. **Resume** opens a new tab in the project
   and types the harness's resume command there; the link button copies

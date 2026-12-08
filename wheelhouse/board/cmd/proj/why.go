@@ -89,7 +89,7 @@ var whyReasons = []struct{ code, text string }{
 	{"lane_anchor", "the workspace holds a lane, which the board leaves out"},
 	{"no_project", "the workspace's title names no project, so it has no Agents panel or history"},
 	{"no_record", "no live record: a Claude Code or Codex process the app's records lack, or a session only the history knows"},
-	{"not_scanned", "a harness agent the app's own scan has not listed: not a project, not in the active window, or not scanned yet"},
+	{"not_scanned", "a harness agent the app's own scan has not listed: not a project, or not scanned yet"},
 	{"reported_ended", "its harness reported ended (proj status ended), which hides it until the next report"},
 	{"no_tab", "an SSH host reports it for a tab the workspace no longer has"},
 	{"history_limit", "ended, and older than the %d earlier sessions the panel shows"},

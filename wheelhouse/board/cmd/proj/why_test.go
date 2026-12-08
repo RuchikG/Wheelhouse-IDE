@@ -58,13 +58,16 @@ func TestFormatWhy(t *testing.T) {
 		"pid:777",
 		"ended and not listed: 2 (1 in Earlier sessions, 1 not in the history)",
 		"over_limit           past the newest 24 agent records of its workspace; ended records count too",
-		"not_scanned          a harness agent the app's own scan has not listed",
+		"not_scanned          a harness agent the app's own scan has not listed: not a project, or not scanned yet",
 		"harness:ABCDEF01:778",
 		"harness agents added from the app's own scan: 1 (after the limit, not counted in it)",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in:\n%s", want, out)
 		}
+	}
+	if strings.Contains(out, "active window") {
+		t.Errorf("every window is scanned, so no reason names the active one:\n%s", out)
 	}
 	if strings.Contains(out, "2E62403C") {
 		t.Errorf("an empty workspace without a project is listed:\n%s", out)

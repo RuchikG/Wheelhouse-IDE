@@ -340,6 +340,26 @@ struct WheelhouseAgentsButton: View {
     }
 }
 
+/// Every main window's tab manager, the active window's first. What runs in the background
+/// (the session scan, the event rules, the diagnostics) looks at all of them; an action on the
+/// selected project takes the window it is invoked in.
+@MainActor
+enum WheelhouseWindows {
+    static var all: [(id: UUID?, manager: TabManager)] {
+        guard let app = AppDelegate.shared else { return [] }
+        let routes = app.mainWindowRouteSnapshots()
+        var windows: [(id: UUID?, manager: TabManager)] = []
+        if let active = app.tabManager {
+            windows.append((routes.first { $0.tabManager === active }?.windowId, active))
+        }
+        for route in routes.sorted(by: { $0.windowId.uuidString < $1.windowId.uuidString })
+        where !windows.contains(where: { $0.manager === route.tabManager }) {
+            windows.append((route.windowId, route.tabManager))
+        }
+        return windows
+    }
+}
+
 /// Every project's agent sessions, kept after they end: `<home>/sessions/<project>.json`, one
 /// file per project file. A session is whatever agent the app sees running in one of the
 /// project's terminals, so any harness the app can tell apart is recorded.
@@ -441,9 +461,10 @@ enum WheelhouseSessions {
             readProjects()
             WheelhouseHarnessScan.readHarnesses(home: home)
         }
-        if !projects.isEmpty, let manager = AppDelegate.shared?.tabManager {
+        if !projects.isEmpty {
             WheelhouseRemoteSessionScan.refresh(
-                workspaces: manager.tabs.filter { project(of: $0) != nil }, harnesses: WheelhouseHarnessScan.all)
+                workspaces: WheelhouseWindows.all.flatMap { $0.manager.tabs }.filter { project(of: $0) != nil },
+                harnesses: WheelhouseHarnessScan.all)
         }
         if ticks % 3 == 0 { record() }
         WheelhouseEventRules.tick()
@@ -460,13 +481,13 @@ enum WheelhouseSessions {
             NSPasteboard.general.setString(WheelhouseSessionLink.string(project: project, id: id), forType: .string)
             return true
         }
-        if let workspace = workspace(of: project) {
+        if let workspace = workspace(of: project, for: record) {
             show(record, in: workspace)
             return true
         }
         Task { @MainActor in
             _ = await WheelhouseProjects.run(["open", project], home: home.path)
-            if let workspace = workspace(of: project) { show(record, in: workspace) }
+            if let workspace = workspace(of: project, for: record) { show(record, in: workspace) }
         }
         return true
     }
@@ -477,12 +498,21 @@ enum WheelhouseSessions {
         return open(project: link.project, id: link.id)
     }
 
-    private static func workspace(of project: String) -> Workspace? {
-        AppDelegate.shared?.tabManager?.tabs.first { self.project(of: $0) == project }
+    /// The project's workspace in any window: the one a running session is in, else the
+    /// active window's.
+    private static func workspace(of project: String, for record: WheelhouseSessionRecord) -> Workspace? {
+        let candidates = WheelhouseWindows.all.flatMap { $0.manager.tabs }.filter { self.project(of: $0) == project }
+        return candidates.first { record.endedAt == nil && panel(of: record, project: project, in: $0) != nil }
+            ?? candidates.first
     }
 
     private static func show(_ record: WheelhouseSessionRecord, in workspace: Workspace) {
-        AppDelegate.shared?.tabManager?.selectWorkspace(workspace)
+        if let window = WheelhouseWindows.all.first(where: { $0.manager.tabs.contains { $0 === workspace } }) {
+            if let id = window.id, window.manager !== AppDelegate.shared?.tabManager {
+                _ = AppDelegate.shared?.focusMainWindow(windowId: id)
+            }
+            window.manager.selectWorkspace(workspace)
+        }
         if record.endedAt == nil {
             let agents = workspace.customSidebarWorkspaceSnapshot(index: 0, selectedId: workspace.id, unreadCount: 0).agents
             if let panel = agents.first(where: { $0.sessionId == record.sessionId })?.panelId
@@ -552,7 +582,8 @@ enum WheelhouseSessions {
     }
 
     private static func record() {
-        guard !projects.isEmpty, let manager = AppDelegate.shared?.tabManager else {
+        let workspaces = WheelhouseWindows.all.flatMap { $0.manager.tabs }
+        guard !projects.isEmpty, !workspaces.isEmpty else {
             WheelhouseHarnessAgents.update([:])
             return
         }
@@ -560,26 +591,22 @@ enum WheelhouseSessions {
         let index = SharedLiveAgentIndex.shared.currentIndexSchedulingRefresh()
         // Sessions restored at launch take a moment to show up again.
         let complete = now.timeIntervalSince(launchedAt) > 20
-        var live: [String: [WheelhouseSessionObservation]] = [:]
-        var tabs: [String: [String: UUID]] = [:]
-        var seen: [UUID: [WheelhouseSeenAgent]] = [:]
-        // Projects whose host has not said yet which of its sessions are running.
-        var unsettled: Set<String> = []
-        for workspace in manager.tabs {
+        var found: [WheelhouseSessionScan.Found] = []
+        for workspace in workspaces {
             guard let project = project(of: workspace) else { continue }
             let observed = observations(in: workspace, index: index)
-            live[project, default: []] += observed.sessions
-            tabs[project, default: [:]].merge(observed.panels) { _, new in new }
-            if !observed.seen.isEmpty { seen[workspace.id] = observed.seen }
-            if !observed.isComplete { unsettled.insert(project) }
+            found.append(WheelhouseSessionScan.Found(
+                id: workspace.id, project: project, sessions: observed.sessions, isComplete: observed.isComplete,
+                panels: observed.panels, seen: observed.seen))
         }
-        panels = tabs
-        WheelhouseHarnessAgents.update(seen)
-        WheelhouseProjectAgents.forget(tabsNotIn: manager.tabs.flatMap { $0.panels.keys })
+        let scan = WheelhouseSessionScan(found)
+        panels = scan.panels
+        WheelhouseHarnessAgents.update(scan.seen)
+        WheelhouseProjectAgents.forget(tabsNotIn: workspaces.flatMap { $0.panels.keys })
         for project in Set(projects.values) {
             var history = history(project)
             guard history.observe(
-                live[project] ?? [], now: now.timeIntervalSince1970, complete: complete && !unsettled.contains(project)
+                scan.live[project] ?? [], now: now.timeIntervalSince1970, complete: complete && scan.isComplete(project)
             ) else {
                 histories[project] = history
                 continue
@@ -1387,19 +1414,12 @@ extension TerminalController {
     /// reads every window's workspaces and tabs.
     @MainActor
     func v2WheelhouseSessionsExplain(params: [String: Any]) -> V2CallResult {
-        guard let app = AppDelegate.shared else {
+        guard AppDelegate.shared != nil else {
             return .err(code: "unavailable", message: "the app is not ready", data: nil)
         }
         let onlyWorkspace = v2UUID(params, "workspace_id")
         let onlyProject = (params["project"] as? String).flatMap { $0.isEmpty ? nil : $0 }
-        var windows: [(id: UUID?, manager: TabManager)] = []
-        for context in app.mainWindowContexts.values.sorted(by: { $0.windowId.uuidString < $1.windowId.uuidString })
-        where !windows.contains(where: { $0.manager === context.tabManager }) {
-            windows.append((context.windowId, context.tabManager))
-        }
-        if let current = app.tabManager, !windows.contains(where: { $0.manager === current }) {
-            windows.append((nil, current))
-        }
+        let windows = WheelhouseWindows.all
         var bound: Set<String> = []
         var reports: [[String: Any]] = []
         for window in windows {
