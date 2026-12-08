@@ -229,3 +229,35 @@ func TestBriefOfAProjectOnAHostLeavesThisMachinesMemoryAlone(t *testing.T) {
 		t.Error("a project on this machine was briefed for a host")
 	}
 }
+
+func TestOnlyANewAgentOnThisMacIsToldToNameItsTab(t *testing.T) {
+	cfg := testConfig(t)
+	m := briefManifest(t, cfg)
+	now := time.Unix(1_800_000_000, 0)
+	section := func(text, heading string) string {
+		start := strings.Index(text, heading)
+		if start < 0 {
+			t.Fatalf("the brief lacks %q:\n%s", heading, text)
+		}
+		rest := text[start+len(heading):]
+		if end := strings.Index(rest, "\n## "); end >= 0 {
+			rest = rest[:end]
+		}
+		return rest
+	}
+	const naming = "`proj name-tab \"<name>\"`"
+	local := renderBrief(cfg, m, localPlace(cfg.home, m.Slug), nil, time.Time{}, now)
+	if !strings.Contains(section(local, "## If you are a new agent"), naming) {
+		t.Errorf("a new agent is not told to name its tab:\n%s", local)
+	}
+	if strings.Count(local, "name-tab") != 1 {
+		t.Errorf("want name-tab once, in the new agent's section:\n%s", local)
+	}
+	if strings.Contains(section(local, "## If you are the project agent"), "name-tab") {
+		t.Errorf("the project agent is told to name its tab:\n%s", local)
+	}
+	host := renderBrief(cfg, m, remotePlace("build-box", "/home/me/", "refunds"), nil, time.Time{}, now)
+	if strings.Contains(host, "name-tab") {
+		t.Errorf("an agent on a host is told to run name-tab:\n%s", host)
+	}
+}

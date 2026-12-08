@@ -47,6 +47,8 @@ const usage = `proj - project workspaces on cmux
   proj wt                    show every project checkout per repo, with conflicts
   proj wt rm <project>       remove a project's worktrees (branches stay; refuses when dirty)
   proj check                 validate the manifests
+  proj name-tab <name>       name the tab this runs in; the name stays when the program in the tab
+                             sets its own title
 
 Settings live in <home>/config.yaml (all optional); a WHEELHOUSE_* variable overrides the file:
   WHEELHOUSE_HOME              directory holding projects/ and config.yaml (default: ~/.config/wheelhouse)
@@ -72,6 +74,9 @@ func main() {
 }
 
 func run(cmd string, args []string) error {
+	if cmd == "name-tab" {
+		return cmdNameTab(args)
+	}
 	firstRun := false
 	if cmd == "init" || cmd == "new" || cmd == "example" {
 		var err error

@@ -648,8 +648,9 @@ const agentsIn = (status) => () =>
       (status === "needs_input" ? (x.a.sinceEpoch ?? 0) - (y.a.sinceEpoch ?? 0) : 0)
       || x.w.index - y.w.index || (x.key < y.key ? -1 : 1));
 
-// An agent goes by the name of its tab, which `proj` sets from the project file, and its task
-// is its session's title or else the last prompt typed in that tab.
+// An agent goes by the name of its tab, which `proj` sets from the project file or the agent
+// itself after its task, and its task is its session's title or else the last prompt typed in
+// that tab.
 const agentTab = (e) => (e.w.tabs ?? []).find((t) => t.id === e.a.panelId);
 const agentName = (e) => agentTab(e)?.title || e.a.name || e.a.kind || "agent";
 
@@ -660,7 +661,8 @@ function agentTask(e) {
   const asked = (text) =>
     (/^((Project|New) agent for .+: read |Read .+ again and bring the project memory up to date)/.test(text ?? "") ? "" : text);
   const task = asked(e.a.title) || asked(agentTab(e)?.latestPrompt);
-  if (task) parts.push(task);
+  // An agent names its tab after its task, which can then be the very words of its prompt.
+  if (task && task.trim().toLowerCase() !== agentName(e).trim().toLowerCase()) parts.push(task);
   if (running) parts.push(running + (running === 1 ? " sub-agent" : " sub-agents"));
   return parts.join(" · ");
 }

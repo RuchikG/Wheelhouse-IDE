@@ -41,8 +41,9 @@ const agents = computed(() => {
     .sort((x, y) => STATE[x.a.status].rank - STATE[y.a.status].rank || (x.key < y.key ? -1 : 1));
 });
 
-// An agent goes by the name of its tab, which `proj` sets from the project file, and its task
-// is its session's title or else the last prompt typed in that tab.
+// An agent goes by the name of its tab, which `proj` sets from the project file or the agent
+// itself after its task, and its task is its session's title or else the last prompt typed in
+// that tab.
 const agentTab = (e) => (e.w.tabs ?? []).find((t) => t.id === e.a.panelId);
 const agentName = (e) => agentTab(e)?.title || e.a.name || e.a.kind || "agent";
 // An agent started from this panel was first told to read the project's brief, and the project
@@ -50,8 +51,13 @@ const agentName = (e) => agentTab(e)?.title || e.a.name || e.a.kind || "agent";
 const briefed = (text) =>
   /^((Project|New) agent for .+: read |Read .+ again and bring the project memory up to date)/.test(text ?? "");
 const task = (text) => (briefed(text) ? "" : text ?? "");
-const agentTask = (e) =>
-  task(e.a.title) || task(agentTab(e)?.latestPrompt) || (briefed(e.a.title) ? "Has read the project's brief and memory" : "");
+// An agent names its tab after its task, which can then be the very words of its prompt.
+const same = (a, b) => (a ?? "").trim().toLowerCase() === (b ?? "").trim().toLowerCase();
+function agentTask(e) {
+  const text =
+    task(e.a.title) || task(agentTab(e)?.latestPrompt) || (briefed(e.a.title) ? "Has read the project's brief and memory" : "");
+  return same(text, agentName(e)) ? "" : text;
+}
 
 function elapsed(since) {
   const now = data.clock()?.epoch ?? 0;

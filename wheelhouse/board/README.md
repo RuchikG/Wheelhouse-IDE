@@ -117,6 +117,8 @@ proj link rm [<project>] <kind>
 proj wt                    every project checkout per repository, with conflicts
 proj wt rm <project>       remove a project's worktrees (branches stay; refuses when dirty)
 proj check                 validate the project files
+proj name-tab <name>       name the tab this runs in; the name stays when the program in
+                           the tab sets its own title
 ```
 
 ## Projects
