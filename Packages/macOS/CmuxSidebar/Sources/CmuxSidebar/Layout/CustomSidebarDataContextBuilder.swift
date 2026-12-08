@@ -182,6 +182,12 @@ public struct CustomSidebarDataContextBuilder {
         if let pid = agent.pid {
             fields["pid"] = .int(pid)
         }
+        if let waitingOn = agent.waitingOn {
+            fields["waitingOn"] = .string(waitingOn)
+        }
+        if agent.unseen {
+            fields["unseen"] = .bool(true)
+        }
         return .object(fields)
     }
 

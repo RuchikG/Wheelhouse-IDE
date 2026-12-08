@@ -155,7 +155,7 @@ public enum WheelhouseHarnessAgentMerge {
         _ agent: WheelhouseSeenAgent, report: WheelhouseAgentStatusReports.Report?, surfaceId: UUID
     ) -> CustomSidebarAgentSnapshot {
         let status = report?.state ?? "idle"
-        return CustomSidebarAgentSnapshot(
+        var snapshot = CustomSidebarAgentSnapshot(
             sessionId: agent.sessionId ?? "\(sessionPrefix)\(agent.panelId.uuidString):\(agent.pid)",
             kind: agent.kind,
             name: agent.name,
@@ -169,5 +169,7 @@ public enum WheelhouseHarnessAgentMerge {
             transcriptPath: agent.transcript,
             pid: agent.pid
         )
+        snapshot.waitingOn = status == "needs_input" ? report?.waitingOn : nil
+        return snapshot
     }
 }

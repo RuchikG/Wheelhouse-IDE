@@ -505,6 +505,7 @@ final class AgentChatSessionRegistry {
 
         let previous = records[sessionID]
         record.setHookLifecycleState(Self.nextState(previous: record.state, event: event))
+        WheelhouseAttention.note(sessionId: record.sessionID, from: previous?.state, to: record.state, event: event)
         stampLifecycleTransition(previous: previous, current: &record, at: event.receivedAt)
         stampVersion(&record)
         storeRecord(record, replacing: previous)

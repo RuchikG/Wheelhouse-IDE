@@ -13,15 +13,32 @@ const NEEDS_CARD = tone("#FF9F0A2e", "#FF9F0A1f");
 const NEEDS_CARD_HOVER = tone("#FF9F0A47", "#FF9F0A33");
 const WORKING = tone("#0A6CDB", "#0A84FF");
 const IDLE = tone("#248A3D", "#34C759");
+const FINISHED_CARD = tone("#34C7592e", "#34C7591f");
+const FINISHED_CARD_HOVER = tone("#34C75947", "#34C75933");
 const QUIET = tone("#3c3c4366", "#7f7f7f66");
 const CARD = tone("#0000000f", "#7f7f7f14");
 const CARD_HOVER = tone("#0000001a", "#7f7f7f33");
 
 const STATE = {
   needs_input: { color: NEEDS_FILL, text: "waiting", rank: 0 },
-  working: { color: WORKING, text: "working", rank: 1 },
-  idle: { color: IDLE, text: "idle", rank: 2 },
+  working: { color: WORKING, text: "working", rank: 2 },
+  idle: { color: IDLE, text: "idle", rank: 3 },
 };
+
+// Wheelhouse IDE says what a waiting agent waits for, and which agents finished a turn you have
+// not looked at since, also once their idle reminder has made them wait; cmux and agents on SSH
+// hosts give neither.
+const WAITING_ON = { approval: "needs approval", question: "has a question", plan: "plan to review" };
+const waiting = (a) => a?.status === "needs_input";
+const finished = (a) => a?.status === "idle" && a.unseen === true;
+const stateText = (a) =>
+  waiting(a)
+    ? WAITING_ON[a.waitingOn] ?? (a.unseen === true ? "finished" : STATE.needs_input.text)
+    : finished(a) ? "finished" : STATE[a?.status]?.text ?? "";
+const rank = (a) => (finished(a) ? 1 : STATE[a.status].rank);
+const stateColor = (a) => (waiting(a) ? NEEDS : finished(a) ? IDLE : "tertiary");
+const cardFill = (a) => (waiting(a) ? NEEDS_CARD : finished(a) ? FINISHED_CARD : CARD);
+const cardHover = (a) => (waiting(a) ? NEEDS_CARD_HOVER : finished(a) ? FINISHED_CARD_HOVER : CARD_HOVER);
 
 const project = computed(() => (data.workspaces() ?? []).find((w) => w.selected));
 
@@ -31,14 +48,15 @@ const own = computed(() => project()?.projectAgent);
 const CAN_START = IN_WHEELHOUSE && typeof wheelhouse.agent === "function";
 const ownPanel = () => own()?.running?.panelId;
 
-// Waiting agents lead, then working, then idle; within a state the order does not change.
+// Waiting agents lead, then those that finished unseen, then working, then idle; within a state
+// the order does not change.
 // The project agent has its own place above them.
 const agents = computed(() => {
   const w = project();
   return (w?.agents ?? [])
     .filter((a) => STATE[a.status] && !(CAN_START && a.panelId && a.panelId === ownPanel()))
     .map((a) => ({ key: a.id, w, a }))
-    .sort((x, y) => STATE[x.a.status].rank - STATE[y.a.status].rank || (x.key < y.key ? -1 : 1));
+    .sort((x, y) => rank(x.a) - rank(y.a) || (x.key < y.key ? -1 : 1));
 });
 
 // An agent goes by the name of its tab, which `proj` sets from the project file or the agent
@@ -134,14 +152,13 @@ function childRow(c) {
 
 function agentCard(e) {
   const state = () => STATE[e().a.status] ?? STATE.idle;
-  const waiting = () => e().a.status === "needs_input";
   return VStack({ spacing: 4 }, [
     HStack({ spacing: 7 }, [
       Circle({ size: 7 }).fill(() => state().color),
       Text(() => agentName(e())).font(12).weight("semibold").lineLimit(1).truncation("tail"),
       Spacer({ minLength: 0 }),
-      Text(() => (state().text + " " + elapsed(e().a.sinceEpoch ?? e().a.lastActivityAt)).trim())
-        .font(10).monospaced().color(() => (waiting() ? NEEDS : "tertiary")).layoutPriority(2),
+      Text(() => (stateText(e().a) + " " + elapsed(e().a.sinceEpoch ?? e().a.lastActivityAt)).trim())
+        .font(10).monospaced().color(() => stateColor(e().a)).layoutPriority(2),
     ]),
     line(Text(() => (e().a.name || e().a.kind || "Agent") + " · " + (e().w.remote?.target || "this Mac"))
       .font(10).color("secondary").lineLimit(1).truncation("tail")),
@@ -154,8 +171,8 @@ function agentCard(e) {
   ])
     .paddingHorizontal(10).paddingVertical(8)
     .cornerRadius(8)
-    .background(() => (waiting() ? NEEDS_CARD : CARD))
-    .hoverBackground(() => (waiting() ? NEEDS_CARD_HOVER : CARD_HOVER))
+    .background(() => cardFill(e().a))
+    .hoverBackground(() => cardHover(e().a))
     .frame({ maxWidth: "infinity" })
     .help("Go to this agent")
     .onTap(() => jump(e()));
@@ -236,22 +253,21 @@ const ownTab = () => (project()?.tabs ?? []).find((t) => t.id === ownPanel());
 
 function ownRunning() {
   const state = () => STATE[ownAgent()?.status];
-  const waiting = () => ownAgent()?.status === "needs_input";
   return VStack({ spacing: 4 }, [
     HStack({ spacing: 7 }, [
       Circle({ size: 7 }).fill(() => state()?.color ?? WORKING),
       Text(() => own()?.running?.name ?? "Agent").font(12).weight("semibold").lineLimit(1).truncation("tail"),
       Spacer({ minLength: 0 }),
-      Text(() => (state() ? (state().text + " " + elapsed(ownAgent().sinceEpoch ?? ownAgent().lastActivityAt)).trim() : "running"))
-        .font(10).monospaced().color(() => (waiting() ? NEEDS : "tertiary")).layoutPriority(2),
+      Text(() => (state() ? (stateText(ownAgent()) + " " + elapsed(ownAgent().sinceEpoch ?? ownAgent().lastActivityAt)).trim() : "running"))
+        .font(10).monospaced().color(() => stateColor(ownAgent())).layoutPriority(2),
     ]),
     line(Text(() => task(ownAgent()?.title) || task(ownTab()?.latestPrompt) || "Keeps this project's memory").font(11)
       .lineLimit(2).truncation("tail")),
   ])
     .paddingHorizontal(10).paddingVertical(8)
     .cornerRadius(8)
-    .background(() => (waiting() ? NEEDS_CARD : CARD))
-    .hoverBackground(() => (waiting() ? NEEDS_CARD_HOVER : CARD_HOVER))
+    .background(() => cardFill(ownAgent()))
+    .hoverBackground(() => cardHover(ownAgent()))
     .frame({ maxWidth: "infinity" })
     .help("Go to the project agent")
     .onTap(() => wheelhouse.session(own().running));

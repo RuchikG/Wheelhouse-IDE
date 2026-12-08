@@ -1,4 +1,6 @@
 import AppKit
+import CMUXAgentLaunch
+import CmuxAgentChat
 import CmuxSidebar
 import Combine
 import Darwin
@@ -8,8 +10,8 @@ import Foundation
 import SwiftUI
 import WheelhouseCodeEditor
 
-/// The custom sidebars' `workspaces[i].agents` without stale sessions and with the agents on
-/// `cmux ssh` hosts.
+/// The custom sidebars' `workspaces[i].agents` without stale sessions, with why each waits and
+/// which finished unseen, and with the agents on `cmux ssh` hosts.
 @MainActor
 enum WheelhouseRemoteAgents {
     private static var roster = WheelhouseRemoteAgentRoster()
@@ -22,9 +24,11 @@ enum WheelhouseRemoteAgents {
     }
 
     static func merging(_ agents: [CustomSidebarAgentSnapshot], in workspace: Workspace) -> [CustomSidebarAgentSnapshot] {
-        var agents = WheelhouseAgentListCleanup.removingStale(agents, restoredBefore: restoredBefore) { pid in
-            kill(pid_t(pid), 0) == 0 || errno == EPERM
-        }
+        var agents = WheelhouseAttention.annotating(
+            WheelhouseAgentListCleanup.removingStale(agents, restoredBefore: restoredBefore) { pid in
+                kill(pid_t(pid), 0) == 0 || errno == EPERM
+            },
+            in: workspace)
         let rows = roster.rows(workspaceID: workspace.id)
         let seen = WheelhouseHarnessAgents.seen(in: workspace.id)
         guard !rows.isEmpty || !seen.isEmpty else { return agents }
@@ -35,9 +39,12 @@ enum WheelhouseRemoteAgents {
                 surfaceIdByPanelId[panelId] = tab.id.uuid
             }
         }
+        let listed = agents
         agents = WheelhouseHarnessAgentMerge.merge(
             agents, seen: seen, reports: WheelhouseHarnessAgents.reports, surfaceIdByPanelId: surfaceIdByPanelId,
             now: Date())
+        // The merge only appends, so the rows after `listed` are its harness agents.
+        agents = listed + WheelhouseAttention.annotatingReported(Array(agents.dropFirst(listed.count)), in: workspace)
         guard !rows.isEmpty else { return agents }
         let remote = rows.map { row in
             WheelhouseRemoteAgentState(
@@ -72,7 +79,73 @@ enum WheelhouseHarnessAgents {
     /// Every reported state is taken in here.
     @discardableResult
     static func report(panelId: UUID, state: String, waitingOn: String?) -> WheelhouseAgentStatusReports.Change? {
-        reports.report(panelId: panelId, state: state, waitingOn: waitingOn, now: Date())
+        let change = reports.report(panelId: panelId, state: state, waitingOn: waitingOn, now: Date())
+        if let change { WheelhouseAttention.noteReport(change) }
+        return change
+    }
+}
+
+/// Why each agent waits and which finished a turn the user has not looked at since, from the
+/// hook events that change an agent's state and the states harnesses report. Agents on SSH
+/// hosts take the host's state and get neither.
+@MainActor
+enum WheelhouseAttention {
+    private static var attention = WheelhouseAgentAttention()
+
+    static func note(sessionId: String, from: ChatAgentState?, to: ChatAgentState, event: WorkstreamEvent) {
+        attention.note(
+            sessionId: sessionId, from: from.map(status), to: status(to), since: since(to),
+            hookEvent: event.hookEventName.rawValue, toolName: event.toolName, at: event.receivedAt)
+    }
+
+    /// A harness's report holds for the agent in its terminal, whatever that agent's session.
+    static func noteReport(_ change: WheelhouseAgentStatusReports.Change) {
+        attention.note(
+            sessionId: reportKey(change.panelId), from: change.from, to: change.to, since: nil,
+            waitingOn: change.waitingOn.flatMap(WheelhouseWaitingOn.init(rawValue:)), at: Date())
+    }
+
+    static func annotating(_ agents: [CustomSidebarAgentSnapshot], in workspace: Workspace) -> [CustomSidebarAgentSnapshot] {
+        guard let isLookedAt = lookedAt(in: workspace) else { return agents }
+        return attention.annotating(agents, isLookedAt: isLookedAt)
+    }
+
+    /// Harness agents: only one whose state is the one its harness reported can have finished.
+    static func annotatingReported(
+        _ agents: [CustomSidebarAgentSnapshot], in workspace: Workspace
+    ) -> [CustomSidebarAgentSnapshot] {
+        guard let isLookedAt = lookedAt(in: workspace) else { return agents }
+        return agents.map { agent in
+            guard let panelId = agent.panelId, let report = WheelhouseHarnessAgents.reports.reports[panelId],
+                  report.state == agent.status,
+                  report.agent.map({ $0.hasPrefix("\(agent.pid ?? 0)@") }) ?? true else { return agent }
+            return attention.annotating([agent], key: { _ in reportKey(panelId) }, isLookedAt: isLookedAt)[0]
+        }
+    }
+
+    private static func reportKey(_ panelId: UUID) -> String { "report:\(panelId.uuidString)" }
+
+    /// Looked at: the agent's tab is the focused one of the selected workspace in the active app.
+    private static func lookedAt(in workspace: Workspace) -> ((CustomSidebarAgentSnapshot) -> Bool)? {
+        guard let store = AppDelegate.shared?.notificationStore else { return nil }
+        return { agent in
+            guard let panelId = agent.panelId else { return false }
+            return store.notificationFocusState(tabId: workspace.id, surfaceId: panelId).isFocusedSurfaceArrival
+        }
+    }
+
+    private static func status(_ state: ChatAgentState) -> String {
+        switch state {
+        case .idle: return "idle"
+        case .working: return "working"
+        case .needsInput: return "needs_input"
+        case .ended: return "ended"
+        }
+    }
+
+    private static func since(_ state: ChatAgentState) -> Date? {
+        if case .needsInput(let since) = state { return since }
+        return nil
     }
 }
 

@@ -95,6 +95,15 @@ import Testing
         #expect(row?.status == "needs_input")
         #expect(row?.stateSince == at)
         #expect(row?.lastActivityAt == at)
+        #expect(row?.waitingOn == "approval")
+    }
+
+    @Test func aReportedWaitWithoutAReasonHasNone() {
+        var reports = WheelhouseAgentStatusReports()
+        reports.report(panelId: panel, state: "needs_input", waitingOn: nil, now: now)
+        reports.settle(seen: [seen()], now: now)
+        #expect(merge(seen: [seen()], reports: reports).first?.waitingOn == nil)
+        #expect(merge(seen: [seen()]).first?.waitingOn == nil)
     }
 
     @Test func aReportBeforeTheScanFindsTheAgentStillCounts() {

@@ -16,6 +16,8 @@ const NEEDS_CARD = tone("#FF9F0A2e", "#FF9F0A1f");
 const NEEDS_CARD_HOVER = tone("#FF9F0A47", "#FF9F0A33");
 const WORKING = tone("#0A6CDB", "#0A84FF");
 const IDLE = tone("#248A3D", "#34C759");
+const FINISHED_CARD = tone("#34C7592e", "#34C7591f");
+const FINISHED_CARD_HOVER = tone("#34C75947", "#34C75933");
 const QUIET = tone("#3c3c4366", "#7f7f7f66");
 // An open link's chip: its icon, fill and outline.
 const OPEN = tone("#00735F", "#5EE0C2");
@@ -42,18 +44,33 @@ const groups = () => data.groups() ?? [];
 const laneGroup = (label) => groups().find((g) => g.name === label);
 const laneGroups = computed(() => LANES.map(laneGroup).filter(Boolean));
 
+// Wheelhouse IDE says what a waiting agent waits for, and which agents finished a turn you have
+// not looked at since, also once their idle reminder has made them wait; cmux and agents on SSH
+// hosts give neither. The quickest answer leads: an approval is a click, a question takes a
+// thought, a plan takes a read, a finished turn a look.
+const WAITING_ON = { approval: "needs approval", question: "has a question", plan: "plan to review" };
+const URGENCY = ["approval", "question", "plan"];
+const waitLabel = (a) => WAITING_ON[a.waitingOn] ?? (a.unseen === true ? "finished" : undefined);
+function urgency(a) {
+  const at = URGENCY.indexOf(a.waitingOn);
+  if (at >= 0) return at;
+  return a.unseen === true ? URGENCY.length : URGENCY.length + 1;
+}
+const finished = (a) => a?.status === "idle" && a.unseen === true;
+
 function agentInfo(w) {
   const live = (w?.agents ?? []).filter((a) => a.status !== "ended");
-  const needs = live.filter((a) => a.status === "needs_input");
+  const needs = live.filter((a) => a.status === "needs_input").sort((x, y) => urgency(x) - urgency(y));
   const working = live.filter((a) => a.status === "working");
-  return { total: live.length, needs, working };
+  const unseen = live.filter(finished);
+  return { total: live.length, needs, working, unseen };
 }
 
 // Lower sorts first: projects waiting on the user lead their lane.
 function rank(w) {
   const a = agentInfo(w);
   if (a.needs.length) return 0;
-  if (w.unread > 0) return 1;
+  if (w.unread > 0 || a.unseen.length) return 1;
   if (a.working.length) return 2;
   return 3;
 }
@@ -104,17 +121,23 @@ function metaLine(w) {
   if (w.branch) parts.push(w.branch + (w.dirty ? "*" : ""));
   if (w.pr) parts.push(w.pr.label || "#" + w.pr.number);
   const a = agentInfo(w);
-  if (a.needs.length) parts.push(a.needs.length + " waiting on you");
-  else if (a.working.length) parts.push(a.working.length + " working");
-  else if (a.total) parts.push(a.total + " idle");
+  const reason = a.needs.length ? waitLabel(a.needs[0]) : undefined;
+  if (a.needs.length === 1 && reason) parts.push(reason);
+  else if (a.needs.length) parts.push(a.needs.length + " waiting on you" + (reason ? " · " + reason : ""));
+  else {
+    if (a.unseen.length) parts.push(a.unseen.length + " finished");
+    if (a.working.length) parts.push(a.working.length + " working");
+    else if (a.total && !a.unseen.length) parts.push(a.total + " idle");
+  }
   if (w.progress?.label) parts.push(w.progress.label);
   return parts.join(" · ");
 }
 
 function jump(w) {
   cmux("workspace.select", { workspace_id: w.id });
-  const waiting = agentInfo(w).needs.find((a) => a.surfaceId);
-  if (waiting) cmux("surface.focus", { surface_id: waiting.surfaceId, workspace_id: w.id });
+  const a = agentInfo(w);
+  const next = (a.needs.length ? a.needs : a.unseen).find((x) => x.surfaceId);
+  if (next) cmux("surface.focus", { surface_id: next.surfaceId, workspace_id: w.id });
 }
 
 // Link chips use sidebar features that older cmux releases lack; there the board goes without.
@@ -243,7 +266,7 @@ function projectAgentMenu(w) {
 function ownAgentWheel(w) {
   const live = () => (w()?.agents ?? []).find((a) => a.panelId && a.panelId === ownAgentOf(w())?.panelId);
   return Image("steeringwheel").font(10)
-    .color(() => (live()?.status === "needs_input" ? NEEDS : live()?.status === "idle" ? "secondary" : WORKING))
+    .color(() => (live()?.status === "needs_input" ? NEEDS : finished(live()) ? IDLE : live()?.status === "idle" ? "secondary" : WORKING))
     .help("Go to the project agent")
     .onTap(() => {
       cmux("workspace.select", { workspace_id: w().id });
@@ -361,6 +384,7 @@ const when = (shown, id, row) =>
 
 function card(w) {
   const hot = () => agentInfo(w()).needs.length > 0;
+  const done = () => agentInfo(w()).unseen.length > 0;
   return VStack({ spacing: 3 }, [
     HStack({ spacing: 6 }, [
       Circle({ size: 7 }).fill(() => statusColor(w())),
@@ -390,9 +414,9 @@ function card(w) {
   ])
     .paddingHorizontal(10).paddingVertical(7)
     .cornerRadius(8)
-    .background(() => (hot() ? NEEDS_CARD : w()?.selected ? CARD_SELECTED : CARD))
+    .background(() => (hot() ? NEEDS_CARD : done() ? FINISHED_CARD : w()?.selected ? CARD_SELECTED : CARD))
     .borderColor(() => (w()?.selected ? SELECTED_LINE : null)).borderWidth(2.5)
-    .hoverBackground(() => (hot() ? NEEDS_CARD_HOVER : CARD_HOVER))
+    .hoverBackground(() => (hot() ? NEEDS_CARD_HOVER : done() ? FINISHED_CARD_HOVER : CARD_HOVER))
     .frame({ maxWidth: "infinity" })
     .onTap(() => jump(w()))
     .contextMenu([
@@ -640,13 +664,18 @@ const liveAgents = computed(() => {
 
 const waitingAgents = computed(() => liveAgents().filter((e) => e.a.status === "needs_input").length);
 
-// The longest wait leads; the other states keep the order of the board.
+// The longest wait leads, and agents that finished unseen lead the idle ones; otherwise a state
+// keeps the order of the board.
 const agentsIn = (status) => () =>
   liveAgents()
     .filter((e) => e.a.status === status)
     .sort((x, y) =>
       (status === "needs_input" ? (x.a.sinceEpoch ?? 0) - (y.a.sinceEpoch ?? 0) : 0)
+      || finished(y.a) - finished(x.a)
       || x.w.index - y.w.index || (x.key < y.key ? -1 : 1));
+
+// A waiting agent says what it waits for and an agent that finished unseen says so, where known.
+const rowState = (a) => (a.status === "needs_input" ? waitLabel(a) : finished(a) ? "finished" : undefined);
 
 // An agent goes by the name of its tab, which `proj` sets from the project file or the agent
 // itself after its task, and its task is its session's title or else the last prompt typed in
@@ -699,13 +728,13 @@ function agentRow(e, state) {
         ])),
     ]),
     badge(() => (e().w.remote?.target ? "remote" : ""), "#5E5CE6").layoutPriority(2),
-    Text(() => elapsed(e().a.sinceEpoch ?? e().a.lastActivityAt))
-      .font(10).monospaced().color("tertiary").layoutPriority(2),
+    Text(() => ((rowState(e().a) ?? "") + " " + elapsed(e().a.sinceEpoch ?? e().a.lastActivityAt)).trim())
+      .font(10).monospaced().color(() => (!rowState(e().a) ? "tertiary" : state.strong ? NEEDS : IDLE)).layoutPriority(2),
   ])
     .paddingHorizontal(10).paddingVertical(6)
     .cornerRadius(8)
-    .background(state.strong ? NEEDS_CARD : CARD)
-    .hoverBackground(state.strong ? NEEDS_CARD_HOVER : CARD_HOVER)
+    .background(() => (state.strong ? NEEDS_CARD : finished(e().a) ? FINISHED_CARD : CARD))
+    .hoverBackground(() => (state.strong ? NEEDS_CARD_HOVER : finished(e().a) ? FINISHED_CARD_HOVER : CARD_HOVER))
     .frame({ maxWidth: "infinity" })
     .onTap(() => jumpToAgent(e()));
 }

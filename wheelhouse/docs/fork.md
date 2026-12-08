@@ -125,7 +125,11 @@ method, one line each in `Sources/ContentView.swift` and `Sources/RightSidebarPa
 the title bar's Agents button and the mode bar left out while the panel is up, and two lines that put agents on SSH hosts into a
 sidebar's `agents` and take out sessions that are no longer running, such as the ones restored
 at launch (`Sources/RemoteTui/SSHTuiAgentStatusProjector.swift`,
-`Sources/Workspace+CustomSidebarSnapshot.swift`). Session history, in the same file, adds the
+`Sources/Workspace+CustomSidebarSnapshot.swift`), and for what a waiting agent waits for and
+which agent finished unseen, one line where a hook event sets an agent's state
+(`Sources/Mobile/AgentChat/AgentChatSessionRegistry.swift`) and two optional fields on a
+sidebar's agents (`CustomSidebarAgentSnapshot`, `CustomSidebarDataContextBuilder`). Session
+history, in `Sources/WheelhouseAgents.swift` too, adds the
 `wheelhouse.session.open` socket method (and the editor `wheelhouse.remote_folder.open`, which
 the board's Open Folder and `wheelhouse/remote-folder` call), a `sessions` list on a sidebar's workspaces (one field
 in `CustomSidebarWorkspaceSnapshot`, two lines in `CustomSidebarDataContextBuilder`, one in

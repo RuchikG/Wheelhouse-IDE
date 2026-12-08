@@ -42,6 +42,12 @@ public struct CustomSidebarAgentSnapshot: Sendable, Equatable {
     /// Child agent runs (Claude Task spawns, Codex subagent runs) observed
     /// under this session (`agents[j].children`).
     public let children: [CustomSidebarAgentChildSnapshot]
+    /// Why a needs-input agent waits: "approval" | "question" | "plan"; `nil`
+    /// when unknown (`agents[j].waitingOn`). Set by Wheelhouse.
+    public var waitingOn: String?
+    /// The agent finished a turn the user has not looked at since
+    /// (`agents[j].unseen`). Set by Wheelhouse.
+    public var unseen = false
 
     /// Creates an agent snapshot from already-resolved leaf values.
     public init(

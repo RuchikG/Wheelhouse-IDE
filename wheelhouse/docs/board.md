@@ -34,12 +34,16 @@ Design:
   its life; lanes are set by hand.
 - **A card shows what needs you.** Status dot, one-line summary, branch (with a dirty marker) and
   pull request, how many agents are running and how many are waiting on you, unread count, a
-  badge for projects on a remote host, and a progress bar.
+  badge for projects on a remote host, and a progress bar. In Wheelhouse IDE a waiting card says
+  what the most pressing wait is for: **needs approval**, then **has a question**, then **plan to
+  review**, then **finished**. A card whose agent finished its turn while you were elsewhere says
+  **finished** and is tinted green until you look at that agent's tab. Agents on SSH hosts show
+  their state only.
 - **Waiting-on-you first.** Within a lane, projects with an agent waiting for input sort to the
-  top, then projects with unread notifications.
+  top, then projects with unread notifications or an agent that finished unseen.
 - **Click to jump.** Clicking a card selects the project's workspace, and goes straight to the
-  agent that is waiting if there is one. Right-click moves the card to another lane or marks it
-  read. In Wheelhouse IDE the same menu has **Open Folder**, which opens the project's folder
+  agent that is waiting if there is one (the most pressing one), or else to one that finished
+  unseen. Right-click moves the card to another lane or marks it read. In Wheelhouse IDE the same menu has **Open Folder**, which opens the project's folder
   as an editor tab in its workspace: its `dir`, or one tab per repository when it names none.
   For a remote project that is the folder on its host.
 - **Drag to move.** Drag a card to another lane, or to another place in its own; the name of the
@@ -49,12 +53,15 @@ Design:
   every project, grouped Needs you, Working and Idle, with the longest wait first. A row shows
   the agent's tab name, its project, its task (the last prompt typed in its tab), how many
   sub-agents it is running and for how long it has been in that state; a click goes to that
-  agent. An agent that has finished its turn moves to Needs you after about a minute, when its
-  idle reminder fires. The switch carries the number
-  of agents waiting on you.
+  agent. A waiting agent says what it waits for, as on the cards, and one that finished unseen
+  says **finished** and leads Idle. An agent that has finished its turn moves to Needs you after
+  about a minute, when its idle reminder fires; until you look at it, it still says
+  **finished** there. The switch carries the number of agents waiting on you.
 - **Agents panel.** While a project is selected, a panel on the right lists its agents with
-  their state, task, sub-agents and folder, and under them the project's earlier sessions. It
-  shows nothing else: the bar with the right sidebar's other modes is left out while it is up,
+  their state, task, sub-agents and folder, and under them the project's earlier sessions. A
+  waiting agent says what it waits for (needs approval, has a question, plan to review, or just
+  waiting), and one that finished a turn you have not looked at says finished, is tinted green
+  and comes right after the waiting ones. It shows nothing else: the bar with the right sidebar's other modes is left out while it is up,
   and those stay reachable by their shortcuts. The button at its top, or hiding the right
   sidebar (View > Toggle Right Sidebar), collapses it to an **Agents** button at the right end
   of the title bar, whose dot is orange while an agent of the project waits on you and blue
@@ -124,7 +131,9 @@ Design:
   interrupted often reports nothing. `proj status ended` takes the agent off the list while
   its process keeps running. Outside a terminal of the app the command does nothing, and it
   gives up after two seconds, so it never holds the harness up. It calls the socket method
-  `wheelhouse.agent.status` with `state`, `waiting_on` and the terminal's `surface_id`.
+  `wheelhouse.agent.status` with `state`, `waiting_on` and the terminal's `surface_id`. A
+  reported reason shows as it does for Claude Code, and an agent reported `idle` after
+  `working` says finished until you look at its tab.
 - **Project agent.** Each project has an agent of its own at the top of the Agents panel. It is
   an ordinary session of your harness, started in the project's folder in a new tab named
   "Project agent", so it loads the folder's `CLAUDE.md` or `AGENTS.md` and your skills as any
