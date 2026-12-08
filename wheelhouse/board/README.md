@@ -77,8 +77,8 @@ own script, so a new version's board shows after the update.
 
 `proj` drives whichever cmux `CMUX_BIN` names (default: the app whose terminal it runs in, from
 `CMUX_BUNDLED_CLI_PATH`, else `cmux` on `PATH`, else the installed app).
-Inside a Wheelhouse IDE terminal that is the app itself. From any other terminal, point it at a
-source build's CLI:
+Inside a Wheelhouse IDE terminal, and in a command its event rules run, that is the app itself.
+From any other terminal, point it at a source build's CLI:
 
 ```sh
 CMUX_BIN=$PWD/../cli proj init

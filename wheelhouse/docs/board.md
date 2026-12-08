@@ -134,7 +134,7 @@ Design:
   gives up after two seconds, so it never holds the harness up. It calls the socket method
   `wheelhouse.agent.status` with `state`, `waiting_on` and the terminal's `surface_id`. A
   reported reason shows as it does for Claude Code, and an agent reported `idle` after
-  `working` says finished until you look at its tab.
+  `working` or `needs_input` says finished until you look at its tab.
 - **If a session is missing.** Run `proj why` in a terminal of the app while the session is
   missing from the board or the Agents panel, and paste what it prints into the chat or issue.
   It lists every agent session each workspace knows of, from the app's agent records, the
@@ -232,7 +232,8 @@ Design:
   The command runs on this Mac, through your login shell, also for an agent on an SSH host
   (as far as the host reports its agents' state; see [Agent hooks on SSH hosts](fork.md#agent-hooks-on-ssh-hosts)).
   Agents of a harness that reports its own state with `proj status` count too. The command is
-  stopped after 30 seconds. It is given:
+  stopped after 30 seconds. `proj` and `cmux` in it drive this app, as they do in its terminals.
+  It is given:
 
   | Variable | Value |
   | --- | --- |
