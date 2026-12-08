@@ -96,6 +96,14 @@ enum WheelhouseEventRules {
             environment.removeValue(forKey: key)
         }
         environment["CMUX_SOCKET_PATH"] = WheelhouseProjects.socketPath
+        // proj and cmux in the command must drive this app, not one that started it.
+        if let cli = Bundle.main.resourceURL?.appendingPathComponent("bin/cmux").path {
+            environment["CMUX_BUNDLED_CLI_PATH"] = cli
+            environment["CMUX_BIN"] = cli
+        } else {
+            environment.removeValue(forKey: "CMUX_BUNDLED_CLI_PATH")
+            environment.removeValue(forKey: "CMUX_BIN")
+        }
         environment.merge(run.environment) { _, new in new }
         let shell = environment["SHELL"].flatMap { FileManager.default.isExecutableFile(atPath: $0) ? $0 : nil }
             ?? "/bin/zsh"
