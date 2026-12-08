@@ -45,10 +45,7 @@ func cmdStatus(args []string, getenv func(string) string, stderr io.Writer) int 
 		return 0
 	}
 	params["surface_id"] = surface
-	cli := getenv("CMUX_BUNDLED_CLI_PATH")
-	if cli == "" {
-		cli = cmuxBin()
-	}
+	cli := findCmux(getenv)
 	body, _ := json.Marshal(params)
 	ctx, cancel := context.WithTimeout(context.Background(), statusTimeout)
 	defer cancel()

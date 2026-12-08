@@ -245,7 +245,7 @@ func TestOnlyANewAgentOnThisMacIsToldToNameItsTab(t *testing.T) {
 		}
 		return rest
 	}
-	const naming = "`proj name-tab \"<name>\"`"
+	const naming = "proj name-tab \"<name>\". Name it again"
 	local := renderBrief(cfg, m, localPlace(cfg.home, m.Slug), nil, time.Time{}, now)
 	if !strings.Contains(section(local, "## If you are a new agent"), naming) {
 		t.Errorf("a new agent is not told to name its tab:\n%s", local)
@@ -259,6 +259,11 @@ func TestOnlyANewAgentOnThisMacIsToldToNameItsTab(t *testing.T) {
 	host := renderBrief(cfg, m, remotePlace("build-box", "/home/me/", "refunds"), nil, time.Time{}, now)
 	if strings.Contains(host, "name-tab") {
 		t.Errorf("an agent on a host is told to run name-tab:\n%s", host)
+	}
+	for _, text := range []string{local, host} {
+		if strings.Contains(text, "`") {
+			t.Errorf("commands are written in two styles:\n%s", text)
+		}
 	}
 }
 

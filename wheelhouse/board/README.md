@@ -75,7 +75,8 @@ rewrite it; run `proj sync` after editing a project file's links by hand, the se
 board script itself. Wheelhouse IDE also rewrites it at launch when the board came from the app's
 own script, so a new version's board shows after the update.
 
-`proj` drives whichever cmux `CMUX_BIN` names (default: `cmux` on `PATH`, else the installed app).
+`proj` drives whichever cmux `CMUX_BIN` names (default: the app whose terminal it runs in, from
+`CMUX_BUNDLED_CLI_PATH`, else `cmux` on `PATH`, else the installed app).
 Inside a Wheelhouse IDE terminal that is the app itself. From any other terminal, point it at a
 source build's CLI:
 
@@ -140,6 +141,8 @@ use for dev servers and test runs. They exit 0 on a match, 124 on timeout, 125 w
 closed or the command ended before a match, and with the command's own status for `--exit`. The
 timeout defaults to 60 seconds and the tail to 20 lines. The command runs under `/bin/sh` in the
 current folder; one argument is taken as a command line, several as the words of one command.
+Each run keeps its files in a folder under `$TMPDIR/wheelhouse-run`; `proj run` removes the
+folders of runs older than a day that are no longer running.
 
 ## Projects
 

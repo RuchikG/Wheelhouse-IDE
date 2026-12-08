@@ -237,7 +237,7 @@ func renderBrief(cfg *config, m *Manifest, place briefPlace, sessions []sessionR
 	if place.host == "" {
 		line("")
 		line("When the user gives you the task, name your tab after it in two to five words with")
-		line("`proj name-tab \"<name>\"`. Name it again only when the work turns to something else.")
+		line("proj name-tab \"<name>\". Name it again only when the work turns to something else.")
 	}
 
 	// The project agent wrote the memory in its own sessions, so those are left out.

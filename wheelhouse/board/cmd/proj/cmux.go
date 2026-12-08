@@ -6,20 +6,42 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 )
 
-const cmuxAppBin = "/Applications/cmux.app/Contents/Resources/bin/cmux"
+var cmuxAppBin = "/Applications/cmux.app/Contents/Resources/bin/cmux"
 
-func cmuxBin() string {
-	if b := os.Getenv("CMUX_BIN"); b != "" {
+func cmuxBin() string { return findCmux(os.Getenv) }
+
+// findCmux picks the CLI of the app whose terminal proj runs in before any cmux on PATH: an
+// unrelated program can have that name, and a login shell or a harness can rebuild PATH
+// without the app's own bin folder first.
+func findCmux(getenv func(string) string) string {
+	if b := getenv("CMUX_BIN"); b != "" {
 		return b
 	}
-	if b, err := exec.LookPath("cmux"); err == nil {
+	if b := getenv("CMUX_BUNDLED_CLI_PATH"); isExecutable(b) {
 		return b
+	}
+	for _, dir := range filepath.SplitList(getenv("PATH")) {
+		if !filepath.IsAbs(dir) {
+			continue
+		}
+		if b := filepath.Join(dir, "cmux"); isExecutable(b) {
+			return b
+		}
 	}
 	return cmuxAppBin
+}
+
+func isExecutable(path string) bool {
+	if path == "" {
+		return false
+	}
+	info, err := os.Stat(path)
+	return err == nil && info.Mode().IsRegular() && info.Mode().Perm()&0o111 != 0
 }
 
 func cmux(args ...string) (string, error) {

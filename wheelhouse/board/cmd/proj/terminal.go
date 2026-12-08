@@ -112,6 +112,54 @@ func runScript(d runDir, dir, command string) string {
 		"echo $? >" + at("status.part") + " && mv " + at("status.part") + " " + at("status") + "\n"
 }
 
+// runKeep is how long a run folder stays after its command ended.
+const runKeep = 24 * time.Hour
+
+// cleanRuns removes the run folders under root that are older than runKeep and whose script is
+// not running, and the terminal links left pointing at nothing. It is best effort: what cannot
+// be read or removed stays.
+func cleanRuns(root string, now time.Time) {
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		return
+	}
+	for _, e := range entries {
+		if !e.IsDir() || !strings.HasPrefix(e.Name(), "run-") {
+			continue
+		}
+		info, err := e.Info()
+		if err != nil || now.Sub(info.ModTime()) < runKeep {
+			continue
+		}
+		d := runDir(filepath.Join(root, e.Name()))
+		if !d.mayBeRunning() {
+			_ = os.RemoveAll(string(d))
+		}
+	}
+	for _, e := range entries {
+		if e.Type()&os.ModeSymlink == 0 {
+			continue
+		}
+		link := filepath.Join(root, e.Name())
+		if _, err := os.Stat(link); errors.Is(err, os.ErrNotExist) {
+			_ = os.Remove(link)
+		}
+	}
+}
+
+// mayBeRunning is false only when the run's script never started or its process is gone.
+func (d runDir) mayBeRunning() bool {
+	raw, err := os.ReadFile(filepath.Join(string(d), "pid"))
+	if errors.Is(err, os.ErrNotExist) {
+		return false
+	}
+	if err != nil {
+		return true
+	}
+	pid, err := strconv.Atoi(strings.TrimSpace(string(raw)))
+	return err != nil || processAlive(pid)
+}
+
 func newRun(dir, command string) (runDir, error) {
 	root := runRoot()
 	if err := os.MkdirAll(root, 0o700); err != nil {
@@ -467,6 +515,7 @@ func cmdRun(args []string) error {
 	if err != nil {
 		return err
 	}
+	cleanRuns(runRoot(), time.Now())
 	d, err := newRun(dir, commandLine(command))
 	if err != nil {
 		return err

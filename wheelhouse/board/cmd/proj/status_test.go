@@ -76,6 +76,7 @@ func TestStatusIgnoresAFailingOrSlowApp(t *testing.T) {
 	if code := cmdStatus([]string{"idle"}, env(e), &stderr); code != 0 || stderr.Len() != 0 {
 		t.Fatalf("got %d %q", code, stderr.String())
 	}
+	withoutInstalledApp(t)
 	missing := map[string]string{"CMUX_SURFACE_ID": "S-1", "CMUX_BUNDLED_CLI_PATH": "/nonexistent/cmux"}
 	if code := cmdStatus([]string{"idle"}, env(missing), &stderr); code != 0 || stderr.Len() != 0 {
 		t.Fatalf("got %d %q", code, stderr.String())

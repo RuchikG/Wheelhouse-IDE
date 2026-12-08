@@ -77,7 +77,7 @@ Settings live in <home>/config.yaml (all optional); a WHEELHOUSE_* variable over
   harness                      the harness agents are started on from the Agents panel
   link_kinds                   the links a project can carry: a list of {title, icon}
   on                           event rules for every project: a list of {when, after, run}
-  CMUX_BIN                     cmux CLI to drive (default: cmux on PATH, else the installed app's)
+  CMUX_BIN                     cmux CLI to drive (default: this terminal's app, else cmux on PATH, else the installed app's)
 `
 
 func main() {

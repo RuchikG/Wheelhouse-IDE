@@ -270,6 +270,57 @@ func TestRunProgressComesFromTheFilesTheScriptWrites(t *testing.T) {
 	}
 }
 
+func TestRunCleansUpOldRunsThatEnded(t *testing.T) {
+	root := t.TempDir()
+	now := time.Now()
+	saved := processAlive
+	processAlive = func(pid int) bool { return pid == 2 }
+	t.Cleanup(func() { processAlive = saved })
+
+	run := func(name, pid string, age time.Duration) string {
+		dir := filepath.Join(root, name)
+		writeFile(t, filepath.Join(dir, "cmd"), "true\n")
+		if pid != "" {
+			writeFile(t, filepath.Join(dir, "pid"), pid+"\n")
+		}
+		if err := os.Symlink(dir, filepath.Join(root, name+"-ID")); err != nil {
+			t.Fatal(err)
+		}
+		at := now.Add(-age)
+		if err := os.Chtimes(dir, at, at); err != nil {
+			t.Fatal(err)
+		}
+		return dir
+	}
+	run("run-old-dead", "1", 25*time.Hour)
+	run("run-old-never-started", "", 25*time.Hour)
+	run("run-old-alive", "2", 25*time.Hour)
+	run("run-recent-dead", "1", time.Hour)
+	if err := os.Symlink(filepath.Join(root, "run-gone"), filepath.Join(root, "GONE-ID")); err != nil {
+		t.Fatal(err)
+	}
+
+	cleanRuns(root, now)
+	for name, kept := range map[string]bool{
+		"run-old-dead": false, "run-old-never-started": false, "run-old-alive": true, "run-recent-dead": true,
+	} {
+		for _, entry := range []string{name, name + "-ID"} {
+			_, err := os.Lstat(filepath.Join(root, entry))
+			if kept && err != nil {
+				t.Errorf("%s was removed", entry)
+			}
+			if !kept && !errors.Is(err, os.ErrNotExist) {
+				t.Errorf("%s was kept", entry)
+			}
+		}
+	}
+	if _, err := os.Lstat(filepath.Join(root, "GONE-ID")); !errors.Is(err, os.ErrNotExist) {
+		t.Error("a link to a removed run was kept")
+	}
+
+	cleanRuns(filepath.Join(root, "missing"), now)
+}
+
 func TestTheRunScriptRecordsTheCommandsStatus(t *testing.T) {
 	t.Setenv("TMPDIR", t.TempDir())
 	work := t.TempDir()
