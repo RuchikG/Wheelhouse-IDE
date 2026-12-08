@@ -83,7 +83,8 @@ public struct WheelhouseAgentAttention: Sendable {
         }
         switch to {
         case "idle":
-            if from == "working" {
+            // Claude Code sends no hook between an answered approval and the end of the turn.
+            if from == "working" || from == "needs_input" {
                 finished[sessionId] = at
                 finished = Self.trimmed(finished, to: capacity) { $0 }
             } else if from == nil {

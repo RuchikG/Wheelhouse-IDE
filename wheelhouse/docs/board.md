@@ -221,11 +221,11 @@ Design:
   ```
 
   `waiting` is an agent that starts waiting on you: a question, an approval, a plan.
-  `finished` is one that goes from working to idle; `ended` is one whose session ends, or that
-  leaves the list. A moment of idle between two steps is not finished: the agent has to stay
-  idle 5 seconds (waiting: 2 seconds), or `after` when that is longer. The reminder Claude Code
-  gives about a minute after a finished turn is not a wait: it fires no `waiting` rule and
-  does not stop a `finished` one. Each rule runs once each time an agent gets there, and never
+  `finished` is one that goes from working, or from waiting on you, to idle; `ended` is one
+  whose session ends, or that leaves the list. A moment of idle between two steps is not
+  finished: the agent has to stay idle 5 seconds (waiting: 2 seconds), or `after` when that is
+  longer. The reminder Claude Code gives about a minute after a finished turn is not a wait:
+  it fires no `waiting` rule and does not stop a `finished` one. Each rule runs once each time an agent gets there, and never
   for the state an agent is already in when the app starts or when you change the rules. The files are read again when they change, within a few
   seconds; `proj rules` lists the rules and `proj check` names a wrong one.
 

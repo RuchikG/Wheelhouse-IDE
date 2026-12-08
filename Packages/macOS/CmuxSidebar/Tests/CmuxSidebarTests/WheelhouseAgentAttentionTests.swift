@@ -94,10 +94,16 @@ import Testing
         var attention = WheelhouseAgentAttention()
         attention.note(sessionId: "s1", from: nil, to: "idle", since: nil,
                        hookEvent: "SessionStart", toolName: nil, at: start)
-        attention.note(sessionId: "s2", from: "needs_input", to: "idle", since: nil,
-                       hookEvent: "Stop", toolName: nil, at: start)
         #expect(annotate(&attention, agent("idle"))?.unseen == false)
-        #expect(annotate(&attention, agent("idle", id: "s2"))?.unseen == false)
+    }
+
+    @Test func aTurnThatWaitedForApprovalIsFinished() {
+        var attention = WheelhouseAgentAttention()
+        attention.note(sessionId: "s1", from: "working", to: "needs_input", since: start,
+                       hookEvent: "PermissionRequest", toolName: "Bash", at: start)
+        attention.note(sessionId: "s1", from: "needs_input", to: "idle", since: nil,
+                       hookEvent: "Stop", toolName: nil, at: start.addingTimeInterval(5))
+        #expect(annotate(&attention, agent("idle"))?.unseen == true)
     }
 
     @Test func theNextTurnClearsUnseen() {

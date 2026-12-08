@@ -87,11 +87,13 @@ import Testing
         #expect(tracker.observe([agent("idle")], now: at(90)).runs.isEmpty)
     }
 
-    @Test func idleAfterWaitingIsNotFinished() {
+    @Test func idleAfterAnAnsweredWaitIsFinished() {
         var tracker = tracker([rule(.finished)])
-        _ = tracker.observe([agent("needs_input")], now: at(0))
-        _ = tracker.observe([agent("idle")], now: at(1))
-        #expect(tracker.observe([agent("idle")], now: at(30)).runs.isEmpty)
+        _ = tracker.observe([agent("working")], now: at(0))
+        _ = tracker.observe([agent("needs_input", waitingOn: "approval")], now: at(1))
+        _ = tracker.observe([agent("idle")], now: at(10))
+        #expect(tracker.observe([agent("idle")], now: at(14)).runs.isEmpty)
+        #expect(tracker.observe([agent("idle")], now: at(15)).runs.map(\.rule.when) == [.finished])
     }
 
     @Test func theReminderAfterAFinishedTurnIsNotAWait() {

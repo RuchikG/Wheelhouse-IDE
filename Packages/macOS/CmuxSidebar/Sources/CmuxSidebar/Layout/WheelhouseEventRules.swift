@@ -6,7 +6,7 @@ public struct WheelhouseEventRule: Decodable, Hashable, Sendable {
     public enum When: String, Decodable, Sendable {
         /// The agent started waiting on the user.
         case waiting
-        /// The agent went from working to idle.
+        /// The agent went from working, or from waiting on the user, to idle.
         case finished
         /// The agent's session ended.
         case ended
@@ -253,7 +253,10 @@ public struct WheelhouseAgentEventTracker: Sendable {
         }
         if !quiet {
             if to == "needs_input", !reminder { stays[.waiting] = now }
-            if to == "idle", from == "working" { stays[.finished] = now }
+            // Claude Code goes from an answered approval straight to the end of the turn.
+            if to == "idle", from == "working" || (from == "needs_input" && !entry.isReminder) {
+                stays[.finished] = now
+            }
             if to == "ended" { stays[.ended] = now }
         }
         for kind in [WheelhouseEventRule.When.waiting, .finished, .ended] where stays[kind] != entry.stays[kind] {
