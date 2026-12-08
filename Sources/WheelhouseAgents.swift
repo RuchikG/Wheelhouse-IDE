@@ -682,7 +682,7 @@ enum WheelhouseSessions {
         var seenAgents: [WheelhouseSeenAgent] = []
         // What the terminals' own processes say: any listed harness, and under which launcher.
         for panel in terminals {
-            guard let tty = workspace.surfaceTTYNames[panel] else { continue }
+            guard let tty = WheelhouseHarnessScan.liveTTY(of: panel, in: workspace) else { continue }
             for (agent, session) in WheelhouseHarnessScan.agents(onTTY: tty) {
                 seenAgents.append(WheelhouseSeenAgent(
                     panelId: panel, pid: agent.process.pid, startedAt: agent.process.startedAt,
@@ -1202,6 +1202,14 @@ enum WheelhouseHarnessScan {
         harnesses.first { $0.id == id }
     }
 
+    /// The terminal's tty once its shell has reported it in this run. A terminal restored but
+    /// not started yet keeps the name its tty had before the relaunch, which another terminal
+    /// may have now.
+    static func liveTTY(of panel: UUID, in workspace: Workspace) -> String? {
+        guard workspace.surfaceTTYDevices[panel] != nil else { return nil }
+        return workspace.surfaceTTYNames[panel]
+    }
+
     /// Every harness: the built-in ones and the user's list.
     static var all: [WheelhouseHarness] { harnesses }
 
@@ -1482,7 +1490,8 @@ extension TerminalController {
                 guard let panel = workspace.panelIdFromSurfaceId(tab.id) else { continue }
                 surfaceIdByPanelId[panel] = tab.id.uuid
                 // A host's agents run there; this Mac only sees its ssh.
-                guard workspace.remoteDisplayTarget == nil, let tty = workspace.surfaceTTYNames[panel] else { continue }
+                guard workspace.remoteDisplayTarget == nil,
+                      let tty = WheelhouseHarnessScan.liveTTY(of: panel, in: workspace) else { continue }
                 for found in WheelhouseHarnessScan.agents(onTTY: tty) {
                     terminals.append(WheelhouseSessionExplain.TerminalAgent(
                         panelId: panel, pid: found.agent.process.pid, process: found.agent.process.name,
