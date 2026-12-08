@@ -11,3 +11,7 @@ link_kinds:                    # the links a project can carry, in board order; 
   - {title: Tech Design, icon: square.and.pencil}
   - {title: Tracker, icon: ticket}
   - {title: Pipeline, icon: arrow.triangle.branch}
+on:                            # event rules for every project (Wheelhouse IDE runs them)
+  - when: waiting              # waiting | finished | ended
+    after: 60s                 # optional: only if the agent is still waiting after this long
+    run: say "An agent is waiting in $WHEELHOUSE_PROJECT"

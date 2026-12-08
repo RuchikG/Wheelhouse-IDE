@@ -64,6 +64,10 @@ DONE              —
   agents, updates or opens the project memory, moves the project to another lane and shows or
   hides the Agents panel. The same actions under File > Project can be given shortcuts in
   System Settings.
+- **Event rules.** Run a command of yours when an agent in a project starts waiting on you,
+  finishes or ends, for example to ping your phone or play a sound, with `on:` in the project
+  file or in `config.yaml` for every project. The same changes are on the `cmux events` stream
+  as `agent.state.changed`.
 - **Code editor.** Text files open in [Monaco](https://microsoft.github.io/monaco-editor/), the
   editor from VS Code: syntax highlighting for about 80 languages, multiple cursors, find and
   replace, folding and a minimap.

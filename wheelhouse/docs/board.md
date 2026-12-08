@@ -207,6 +207,61 @@ Design:
   project off the board leaves its memory on the host. Some harnesses ask before reading files
   outside the project's folder, so the brief and the memory may each bring a question the
   first time.
+- **Event rules.** Wheelhouse IDE can run a command of yours when an agent in a project starts
+  waiting on you, finishes, or ends: to ping your phone, play a sound or move a card. Rules go
+  under `on:` in `config.yaml`, for every project, and in a project file, for that project in
+  addition to those:
+
+  ```yaml
+  on:
+    - when: waiting      # waiting | finished | ended
+      after: 60s         # optional: only if it is still so after this long
+      run: "command line"
+  ```
+
+  `waiting` is an agent that starts waiting on you: a question, an approval, a plan.
+  `finished` is one that goes from working to idle; `ended` is one whose session ends, or that
+  leaves the list. A moment of idle between two steps is not finished: the agent has to stay
+  idle 5 seconds (waiting: 2 seconds), or `after` when that is longer. The reminder Claude Code
+  gives about a minute after a finished turn is not a wait: it fires no `waiting` rule and
+  does not stop a `finished` one. Each rule runs once each time an agent gets there, and never
+  for the state an agent is already in when the app starts or when you change the rules. The files are read again when they change, within a few
+  seconds; `proj rules` lists the rules and `proj check` names a wrong one.
+
+  The command runs on this Mac, through your login shell, also for an agent on an SSH host
+  (as far as the host reports its agents' state; see [Agent hooks on SSH hosts](fork.md#agent-hooks-on-ssh-hosts)).
+  Agents of a harness that reports its own state with `proj status` count too. The command is
+  stopped after 30 seconds. It is given:
+
+  | Variable | Value |
+  | --- | --- |
+  | `WHEELHOUSE_EVENT` | `waiting`, `finished` or `ended` |
+  | `WHEELHOUSE_PROJECT` | the project file's name without `.yaml` |
+  | `WHEELHOUSE_AGENT_KIND` | the harness, such as `claude` or `codex` |
+  | `WHEELHOUSE_SESSION_ID` | the agent's session id |
+  | `WHEELHOUSE_SURFACE_ID` | the agent's terminal (`CMUX_SURFACE_ID` there), empty when unknown |
+  | `WHEELHOUSE_WAITING_ON` | `approval`, `question` or `plan`, empty when unknown |
+
+  Nothing of what the agent was asked is passed. A macOS notification, and a post to a webhook
+  of your chat tool:
+
+  ```yaml
+  on:
+    - when: waiting
+      run: osascript -e "display notification \"An agent waits in $WHEELHOUSE_PROJECT\" with title \"Wheelhouse\""
+    - when: finished
+      after: 2m
+      run: >-
+        curl -fsS -X POST -H 'Content-Type: application/json'
+        -d "{\"text\": \"$WHEELHOUSE_AGENT_KIND finished in $WHEELHOUSE_PROJECT\"}"
+        https://chat.example.com/hooks/REPLACE-ME
+  ```
+
+  Each run, and each failure with what the command printed on its error output, is a line in
+  `<home>/rules.log`; so is a rule left out because it is wrong. These commands run as you and
+  come only from your own config files. The same changes are on cmux's event stream as
+  `agent.state.changed` (`cmux events --name agent.state.changed`), with the workspace,
+  terminal, session, harness, old and new state and the project.
 - **Links are chips on the card,** not tabs that stay open. A project carries one link of each
   kind from a short fixed list (by default a PRD, a tech solution, a tech design, a tracker and a
   pipeline; the list is a setting), and each shows as a named chip on its card. Clicking a chip

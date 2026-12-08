@@ -92,6 +92,8 @@ type Manifest struct {
 	Repos   []Repo  `yaml:"repos"`
 	Links   []Link  `yaml:"links"`
 	Agents  []Agent `yaml:"agents"`
+	// On are the project's event rules, run in addition to those of config.yaml.
+	On []EventRule `yaml:"on"`
 }
 
 func loadManifest(path string) (*Manifest, error) {
@@ -193,6 +195,7 @@ func validate(all []*Manifest, kinds []LinkKind) []issue {
 		if m.Location != locLocal && m.Location != locRemote {
 			add(m, false, "location %q is not local or remote", m.Location)
 		}
+		out = append(out, ruleIssues(m.Slug, m.On)...)
 		linked := map[string]bool{}
 		for _, l := range m.Links {
 			if l.URL == "" {

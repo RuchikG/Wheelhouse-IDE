@@ -446,6 +446,7 @@ enum WheelhouseSessions {
                 workspaces: manager.tabs.filter { project(of: $0) != nil }, harnesses: WheelhouseHarnessScan.all)
         }
         if ticks % 3 == 0 { record() }
+        WheelhouseEventRules.tick()
     }
 
     /// Resumes a session in its project, or goes to it while it is running. With `copyLink`,

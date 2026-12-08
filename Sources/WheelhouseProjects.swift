@@ -41,7 +41,7 @@ enum WheelhouseProjects {
         return url
     }
 
-    private static var socketPath: String {
+    static var socketPath: String {
         TerminalController.shared.activeSocketPath(preferredPath: SocketControlSettings.socketPath())
     }
 

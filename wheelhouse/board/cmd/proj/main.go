@@ -50,7 +50,9 @@ const usage = `proj - project workspaces on cmux
                              remove it; without <project>, the current workspace's project is meant
   proj wt                    show every project checkout per repo, with conflicts
   proj wt rm <project>       remove a project's worktrees (branches stay; refuses when dirty)
-  proj check                 validate the manifests
+  proj rules [--json]        list the event rules (on: in config.yaml and the project files)
+                             and the ones left out because they are wrong
+  proj check                 validate the manifests and the event rules
   proj name-tab <name>       name the tab this runs in; the name stays when the program in the tab
                              sets its own title
   proj run [--until <regex> | --exit] [--timeout <seconds>] [--tail <lines>] [--down] -- <command>
@@ -74,6 +76,7 @@ Settings live in <home>/config.yaml (all optional); a WHEELHOUSE_* variable over
   remote_agent_dir             where agents start on the remote host                 WHEELHOUSE_REMOTE_AGENT_DIR
   harness                      the harness agents are started on from the Agents panel
   link_kinds                   the links a project can carry: a list of {title, icon}
+  on                           event rules for every project: a list of {when, after, run}
   CMUX_BIN                     cmux CLI to drive (default: cmux on PATH, else the installed app's)
 `
 
@@ -152,6 +155,8 @@ func run(cmd string, args []string) error {
 		return cmdWt(cfg, all, args)
 	case "why":
 		return cmdWhy(all, args)
+	case "rules":
+		return cmdRules(cfg, all, args)
 	}
 	return fmt.Errorf("unknown command %q\n\n%s", cmd, usage)
 }
@@ -228,7 +233,7 @@ func ensureProfile(name string) error {
 }
 
 func cmdCheck(cfg *config, all []*Manifest) error {
-	issues := validate(all, cfg.linkKinds)
+	issues := append(ruleIssues("config.yaml", cfg.rules), validate(all, cfg.linkKinds)...)
 	for _, i := range issues {
 		fmt.Println(i)
 	}

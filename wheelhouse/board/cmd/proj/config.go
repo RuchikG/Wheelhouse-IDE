@@ -22,16 +22,18 @@ type config struct {
 	remoteAgentDir string
 	harness        string
 	linkKinds      []LinkKind
+	rules          []EventRule
 }
 
 type configFile struct {
-	Worktrees      string     `yaml:"worktrees"`
-	BrowserProfile string     `yaml:"browser_profile"`
-	AgentDir       string     `yaml:"agent_dir"`
-	RemoteHost     string     `yaml:"remote_host"`
-	RemoteAgentDir string     `yaml:"remote_agent_dir"`
-	Harness        string     `yaml:"harness"`
-	LinkKinds      []LinkKind `yaml:"link_kinds"`
+	Worktrees      string      `yaml:"worktrees"`
+	BrowserProfile string      `yaml:"browser_profile"`
+	AgentDir       string      `yaml:"agent_dir"`
+	RemoteHost     string      `yaml:"remote_host"`
+	RemoteAgentDir string      `yaml:"remote_agent_dir"`
+	Harness        string      `yaml:"harness"`
+	LinkKinds      []LinkKind  `yaml:"link_kinds"`
+	On             []EventRule `yaml:"on"`
 }
 
 func configHome() (string, error) {
@@ -100,6 +102,7 @@ func loadConfig() (*config, error) {
 		remoteAgentDir: file.RemoteAgentDir,
 		harness:        file.Harness,
 		linkKinds:      file.LinkKinds,
+		rules:          file.On,
 	}
 	if len(cfg.linkKinds) == 0 {
 		cfg.linkKinds = defaultLinkKinds

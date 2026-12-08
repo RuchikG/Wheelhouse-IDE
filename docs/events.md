@@ -361,6 +361,7 @@ Feed and agent hooks:
 | `agent.message.queued` | `cmux agent message` stored a message for an agent. Payload: `id`, `thread_id`, `sender_name`, `sender_surface_id`, `body_length`. |
 | `agent.message.delivered` | An agent hook handed a message to its agent (`delivered_via`). |
 | `agent.message.read` | The recipient finished the turn it was delivered in, or someone marked it read. |
+| `agent.state.changed` | Wheelhouse IDE only. An agent the sidebars list changed state, seen within about a second; one that leaves the list for 5 seconds counts as `ended`. Source `wheelhouse`. Payload: `workspace_id`, `surface_id`, `session_id`, `kind`, `from`, `to` (`idle`, `working`, `needs_input`, `ended`), optional `waiting_on`, optional `project`. |
 
 App, browser, and config:
 

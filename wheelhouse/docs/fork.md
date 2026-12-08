@@ -137,7 +137,8 @@ the board's Open Folder and `wheelhouse/remote-folder` call), a `sessions` list 
 in `CustomSidebarWorkspaceSnapshot`, two lines in `CustomSidebarDataContextBuilder`, one in
 `Sources/Workspace+CustomSidebarSnapshot.swift`), the `wheelhouse` URL scheme in
 `Resources/Info.plist` and one line in `Sources/AppDelegate+CmuxSSHURL.swift` that hands
-`wheelhouse://session/…` links to it. Updates add one check to
+`wheelhouse://session/…` links to it. Event rules add one row for `agent.state.changed` to the event list in
+`docs/events.md`. Updates add one check to
 `Packages/macOS/CmuxUpdater` (`UpdateController.isDevLikeBundle`): cmux keeps staging builds off
 its update feed, and a release that carries a feed of its own
 ([Updates](building.md#updates)) is let through; and one line in the sidebar footer

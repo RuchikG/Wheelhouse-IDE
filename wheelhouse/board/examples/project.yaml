@@ -22,3 +22,6 @@ agents:
   - name: agent
     command: claude
     dir: ~/code            # optional; default: agent_dir in config.yaml, else the workspace directory
+on:                        # event rules for this project's agents, added to those in config.yaml
+  - when: finished         # waiting | finished | ended
+    run: afplay /System/Library/Sounds/Glass.aiff

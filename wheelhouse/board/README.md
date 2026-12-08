@@ -119,7 +119,9 @@ proj link rm [<project>] <kind>
                            remove it
 proj wt                    every project checkout per repository, with conflicts
 proj wt rm <project>       remove a project's worktrees (branches stay; refuses when dirty)
-proj check                 validate the project files
+proj rules [--json]        the event rules of config.yaml and the project files, and the
+                           ones left out because they are wrong; --json is what the app reads
+proj check                 validate the project files and the event rules
 proj name-tab <name>       name the tab this runs in; the name stays when the program in
                            the tab sets its own title
 proj run [--until <regex> | --exit] [--timeout <seconds>] [--tail <lines>] [--down] -- <command>
@@ -158,6 +160,7 @@ as `_example.yaml`. The file name is the project's id on the command line; files
 | `agents` | Terminals started with the workspace: `name`, `command`, optional `dir` |
 | `harness` | The harness this project's agents are started on from the Agents panel, when it is not the one in `config.yaml` |
 | `location`, `host` | `remote` opens the project as a `cmux ssh <host>` workspace |
+| `on` | Event rules for this project's agents, in addition to those in `config.yaml`: `when` (`waiting`, `finished` or `ended`), `run`, optional `after` |
 
 ## Links
 
@@ -235,12 +238,17 @@ never switched or modified.
 | `remote_agent_dir` | the workspace directory | `WHEELHOUSE_REMOTE_AGENT_DIR` |
 | `link_kinds` | PRD, Tech Solution, Tech Design, Tracker, Pipeline | none |
 | `harness` | the first harness with a start command | none |
+| `on` | none | none |
 
 `link_kinds` is a list of `title` and optional `icon`, an
 [SF Symbol](https://developer.apple.com/sf-symbols/) name such as `ticket`. Without an icon, one
 is chosen from the title: a ticket for words such as "ticket", "issue" or "bug", a branch for
 "pipeline", "build", "release" or "review", a document for "doc", "design", "PRD" or "spec", and a
 link otherwise.
+
+`on` is a list of event rules for every project: `when` is `waiting`, `finished` or `ended`,
+`run` the command, and `after` an optional delay such as `60s` or `2m` (a number is seconds).
+Wheelhouse IDE runs them; see [Event rules](../docs/board.md) for when and with what.
 
 ## Wheelhouse IDE and stock cmux
 
