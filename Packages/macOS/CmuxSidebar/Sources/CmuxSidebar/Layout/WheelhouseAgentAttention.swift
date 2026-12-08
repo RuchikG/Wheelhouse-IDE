@@ -30,8 +30,8 @@ public enum WheelhouseWaitingOn: String, Sendable, Equatable, CaseIterable {
 /// turn the user has not looked at since. Hook events that change a session's state are noted
 /// here; the agent list is annotated when the sidebars' data is built.
 ///
-/// A finished turn stays unseen through the wait a later notification starts, such as the idle
-/// reminder that moves a finished agent to needs-input about a minute after its turn.
+/// A finished turn stays unseen through the wait a later notification without a reason starts,
+/// such as an idle reminder that a hook payload without a notification type cannot tell apart.
 public struct WheelhouseAgentAttention: Sendable {
     private struct Wait: Sendable {
         let since: Date

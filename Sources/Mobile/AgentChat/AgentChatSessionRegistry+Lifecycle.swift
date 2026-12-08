@@ -2,6 +2,7 @@ import CMUXAgentLaunch
 import CmuxAgentChat
 import CmuxFoundation
 import CmuxMobileHost
+import CmuxSidebar
 import Foundation
 
 /// A coding-agent session discovered by observing the process table, with no
@@ -94,6 +95,10 @@ extension AgentChatSessionRegistry {
             // is idle, so it must not create a synthetic working state.
             return previous
         case .permissionRequest, .askUserQuestion, .exitPlanMode, .notification:
+            if WheelhouseIdleReminder.keepsState(
+                hookEvent: event.hookEventName.rawValue, source: event.source,
+                extraFieldsJSON: event.extraFieldsJSON
+            ) { return previous }
             if case .needsInput = previous { return previous }
             return .needsInput(since: event.receivedAt)
         case .stop:

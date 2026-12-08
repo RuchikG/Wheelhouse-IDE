@@ -54,9 +54,9 @@ Design:
   the agent's tab name, its project, its task (the last prompt typed in its tab), how many
   sub-agents it is running and for how long it has been in that state; a click goes to that
   agent. A waiting agent says what it waits for, as on the cards, and one that finished unseen
-  says **finished** and leads Idle. An agent that has finished its turn moves to Needs you after
-  about a minute, when its idle reminder fires; until you look at it, it still says
-  **finished** there. The switch carries the number of agents waiting on you.
+  says **finished** and leads Idle. The reminder Claude Code gives about a minute after a turn
+  does not make a finished agent wait: it stays in Idle. The switch carries the number of
+  agents waiting on you.
 - **Agents panel.** While a project is selected, a panel on the right lists its agents with
   their state, task, sub-agents and folder, and under them the project's earlier sessions. A
   waiting agent says what it waits for (needs approval, has a question, plan to review, or just

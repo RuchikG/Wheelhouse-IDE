@@ -128,6 +128,15 @@ import Testing
         #expect(annotate(&attention, agent("needs_input", since: nag))?.unseen == false)
     }
 
+    @Test func aReminderThatKeepsTheStateLeavesAFinishedTurnUnseen() {
+        var attention = WheelhouseAgentAttention()
+        attention.note(sessionId: "s1", from: "working", to: "idle", since: nil,
+                       hookEvent: "Stop", toolName: nil, at: start)
+        attention.note(sessionId: "s1", from: "idle", to: "idle", since: nil,
+                       hookEvent: "Notification", toolName: nil, at: start.addingTimeInterval(60))
+        #expect(annotate(&attention, agent("idle"))?.unseen == true)
+    }
+
     @Test func aWaitWithAReasonIsNotAFinishedTurn() {
         var attention = WheelhouseAgentAttention()
         attention.note(sessionId: "s1", from: "working", to: "idle", since: nil,

@@ -39110,6 +39110,10 @@ export default {
         if let agentID = firstString(in: fallbackObject, keys: ["agent_id", "agentId"]) {
             event["agent_id"] = agentID
         }
+        if source == "claude", hookEventName == "Notification",
+           let notificationType = firstString(in: fallbackObject, keys: ["notification_type"]) {
+            event["notification_type"] = notificationType
+        }
         event["_hook_sent_at_ms"] = Self.feedHookSentAtMs()
 
         let frame: [String: Any] = [
