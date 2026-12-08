@@ -134,6 +134,22 @@ Design:
   `wheelhouse.agent.status` with `state`, `waiting_on` and the terminal's `surface_id`. A
   reported reason shows as it does for Claude Code, and an agent reported `idle` after
   `working` says finished until you look at its tab.
+- **If a session is missing.** Run `proj why` in a terminal of the app while the session is
+  missing from the board or the Agents panel, and paste what it prints into the chat or issue.
+  It lists every agent session each workspace knows of, from the app's agent records, the
+  project's session history, the agents running in its tabs and those on SSH hosts, and says
+  for each whether the board and the panel show it and, when not, why: `over_limit` (the
+  sidebars are given the newest 24 agent records of a workspace, ended ones included; agents
+  of other harnesses that the app's own scan adds come after that and do not count),
+  `ended`, `ended_but_running`, `stale_process_gone`, `stale_since_restore`, `replaced_in_tab`,
+  `lane_anchor`, `no_project` (the workspace's title names no project), `no_record`,
+  `not_scanned` (an agent of another harness that the scan has not listed),
+  `reported_ended` (its harness reported `ended`), `no_tab`, `history_limit` (past the 30
+  earlier sessions the panel shows) or `not_in_history`. It holds ids, states, times, process
+  ids and names and counts; projects appear as a tag such as `p-1a2b3c4d`, and no prompt,
+  title, folder, host or command line is in it. `proj why <project>` keeps to one project,
+  `--all` lists the ended sessions it otherwise only counts, and `--json` prints the socket
+  method's answer (`wheelhouse.sessions.explain`).
 - **Project agent.** Each project has an agent of its own at the top of the Agents panel. It is
   an ordinary session of your harness, started in the project's folder in a new tab named
   "Project agent", so it loads the folder's `CLAUDE.md` or `AGENTS.md` and your skills as any

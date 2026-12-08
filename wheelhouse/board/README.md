@@ -128,6 +128,9 @@ proj run [--until <regex> | --exit] [--timeout <seconds>] [--tail <lines>] [--do
                            output matches, with --exit, until it ends, then print its last lines
 proj wait <terminal> (--until <regex> | --exit) [--timeout <seconds>] [--tail <lines>]
                            wait on a terminal the same way; --exit only for one proj run started
+proj why [<project>] [--all] [--json]
+                           why each agent session is or is not on the board and in the Agents
+                           panel; safe to paste: no prompts, titles, folders or hosts
 ```
 
 `proj run` and `proj wait` work in a terminal of Wheelhouse IDE and are what agents are told to

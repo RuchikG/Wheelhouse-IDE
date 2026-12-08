@@ -3154,6 +3154,8 @@ class TerminalController {
             return v2Result(id: id, self.v2WheelhouseAgentStart(params: params))
         case "wheelhouse.agent.status":
             return v2Result(id: id, self.v2WheelhouseAgentStatus(params: params))
+        case "wheelhouse.sessions.explain":
+            return v2Result(id: id, self.v2WheelhouseSessionsExplain(params: params))
         case "wheelhouse.agent.memory":
             guard let workspace = self.v2WheelhouseProjectWorkspace(params: params),
                   WheelhouseProjectAgents.openMemory(in: workspace) else {

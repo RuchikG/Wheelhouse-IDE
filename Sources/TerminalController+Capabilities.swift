@@ -286,6 +286,7 @@ extension TerminalController {
             "wheelhouse.agent.start",
             "wheelhouse.agent.status",
             "wheelhouse.agent.memory",
+            "wheelhouse.sessions.explain",
             "feedback.open",
             "feedback.submit",
             "feed.push",

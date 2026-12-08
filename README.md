@@ -50,6 +50,7 @@ DONE              —
   harness's own resume command, and each has a `wheelhouse://` link to paste elsewhere. Claude
   Code and Codex are recognised as they come; any other harness takes a few lines of JSON.
   Sessions on Linux SSH hosts are kept and resumed the same way, in a terminal on the host.
+  When a session does not show, `proj why` says why, in text that is safe to paste into an issue.
 - **A project agent, and a memory per project.** Each project has an agent of its own, started
   from the Agents panel on the harness you use. It is given a brief of the project (lane, links,
   repositories, earlier sessions) and keeps a short memory of what was decided and learned.

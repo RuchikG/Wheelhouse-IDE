@@ -54,7 +54,7 @@ extension Workspace {
 
     /// At most this many agent sessions are projected per workspace; the
     /// registry returns most-recent-first, so the cap drops the oldest.
-    private static let customSidebarAgentLimit = 24
+    static let customSidebarAgentLimit = 24
 
     /// Projects the agent-chat session registry's records hosted by this
     /// workspace's terminals into `workspaces[i].agents` snapshots.
@@ -65,7 +65,7 @@ extension Workspace {
     /// to a panel that lives elsewhere (or was closed) are excluded even when
     /// their stored workspace id matches, because that stored id goes stale
     /// across relaunches while the panel binding stays authoritative.
-    private func customSidebarAgentSnapshots() -> [CustomSidebarAgentSnapshot] {
+    func customSidebarAgentSnapshots(limit: Int = Workspace.customSidebarAgentLimit) -> [CustomSidebarAgentSnapshot] {
         guard let service = TerminalController.shared.agentChatTranscriptService else { return [] }
         let records = service.sessionRecords(workspaceID: nil)
         guard !records.isEmpty else { return [] }
@@ -126,7 +126,7 @@ extension Workspace {
                     }
                 )
             )
-            if agents.count >= Self.customSidebarAgentLimit { break }
+            if agents.count >= limit { break }
         }
         return agents
     }

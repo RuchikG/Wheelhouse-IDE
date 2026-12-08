@@ -61,6 +61,9 @@ const usage = `proj - project workspaces on cmux
                              wait on a terminal the same way; --exit only for one proj run started.
                              Both exit 0 on a match, 124 on timeout, 125 when there is nothing left
                              to wait for (closed, or ended before a match), else with the command's status
+  proj why [<project>] [--all] [--json]
+                             say why each agent session is or is not on the board and in the Agents
+                             panel (Wheelhouse IDE); safe to paste: no titles, names, folders or hosts
 
 Settings live in <home>/config.yaml (all optional); a WHEELHOUSE_* variable overrides the file:
   WHEELHOUSE_HOME              directory holding projects/ and config.yaml (default: ~/.config/wheelhouse)
@@ -147,6 +150,8 @@ func run(cmd string, args []string) error {
 		return cmdLink(cfg, all, args)
 	case "wt":
 		return cmdWt(cfg, all, args)
+	case "why":
+		return cmdWhy(all, args)
 	}
 	return fmt.Errorf("unknown command %q\n\n%s", cmd, usage)
 }
