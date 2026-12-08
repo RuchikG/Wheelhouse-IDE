@@ -4160,7 +4160,9 @@
 		7A3C51E2D90B4F6681AA2C10 /* WheelhouseAgents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3C51E2D90B4F6681AA2C11 /* WheelhouseAgents.swift */; };
 		E1C0DE00000000000000E103 /* WheelhouseCodeEditor in Frameworks */ = {isa = PBXBuildFile; productRef = E1C0DE00000000000000E102 /* WheelhouseCodeEditor */; };
 		E1C0DE00000000000000E104 /* WheelhouseCodeEditor in Frameworks */ = {isa = PBXBuildFile; productRef = E1C0DE00000000000000E102 /* WheelhouseCodeEditor */; };
+		D628D4652EDFF8332D447044 /* WheelhouseCommandPalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7767284AAF97C1D5426A7E7 /* WheelhouseCommandPalette.swift */; };
 		E1C0DE00000000000000E109 /* WheelhouseDefaults.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1C0DE00000000000000E10A /* WheelhouseDefaults.swift */; };
+		A010E83FDF356EC150AB2841 /* WheelhouseProjectMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5DE77DFF178932432B49EA6 /* WheelhouseProjectMenu.swift */; };
 		172B96819F6CFA00C632ACE6 /* WheelhouseProjects.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF0B100FE158AA078B564C48 /* WheelhouseProjects.swift */; };
 		7A3C51E2D90B4F6681AA2C12 /* WheelhouseUpdateButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3C51E2D90B4F6681AA2C13 /* WheelhouseUpdateButton.swift */; };
 		A500120C /* WindowAccessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5001222 /* WindowAccessor.swift */; };
@@ -8546,7 +8548,9 @@
 		A1002000000000000000001A /* WebSurfaceSelectionEvaluationOwner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Panels/WebSurfaceSelectionEvaluationOwner.swift; sourceTree = "<group>"; };
 		A10020000000000000000012 /* WebSurfaceSelectionReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Panels/WebSurfaceSelectionReader.swift; sourceTree = "<group>"; };
 		7A3C51E2D90B4F6681AA2C11 /* WheelhouseAgents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WheelhouseAgents.swift; sourceTree = "<group>"; };
+		F7767284AAF97C1D5426A7E7 /* WheelhouseCommandPalette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WheelhouseCommandPalette.swift; sourceTree = "<group>"; };
 		E1C0DE00000000000000E10A /* WheelhouseDefaults.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WheelhouseDefaults.swift; sourceTree = "<group>"; };
+		C5DE77DFF178932432B49EA6 /* WheelhouseProjectMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WheelhouseProjectMenu.swift; sourceTree = "<group>"; };
 		EF0B100FE158AA078B564C48 /* WheelhouseProjects.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WheelhouseProjects.swift; sourceTree = "<group>"; };
 		7A3C51E2D90B4F6681AA2C13 /* WheelhouseUpdateButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WheelhouseUpdateButton.swift; sourceTree = "<group>"; };
 		A5001222 /* WindowAccessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowAccessor.swift; sourceTree = "<group>"; };
@@ -11917,6 +11921,8 @@
 				EF0B100FE158AA078B564C48 /* WheelhouseProjects.swift */,
 				7A3C51E2D90B4F6681AA2C11 /* WheelhouseAgents.swift */,
 				7A3C51E2D90B4F6681AA2C13 /* WheelhouseUpdateButton.swift */,
+				F7767284AAF97C1D5426A7E7 /* WheelhouseCommandPalette.swift */,
+				C5DE77DFF178932432B49EA6 /* WheelhouseProjectMenu.swift */,
 			);
 			path = Sources;
 			sourceTree = "<group>";
@@ -16647,7 +16653,9 @@
 				A10020000000000000000019 /* WebSurfaceSelectionEvaluationOwner.swift in Sources */,
 				A10020000000000000000011 /* WebSurfaceSelectionReader.swift in Sources */,
 				7A3C51E2D90B4F6681AA2C10 /* WheelhouseAgents.swift in Sources */,
+				D628D4652EDFF8332D447044 /* WheelhouseCommandPalette.swift in Sources */,
 				E1C0DE00000000000000E109 /* WheelhouseDefaults.swift in Sources */,
+				A010E83FDF356EC150AB2841 /* WheelhouseProjectMenu.swift in Sources */,
 				172B96819F6CFA00C632ACE6 /* WheelhouseProjects.swift in Sources */,
 				7A3C51E2D90B4F6681AA2C12 /* WheelhouseUpdateButton.swift in Sources */,
 				A500120C /* WindowAccessor.swift in Sources */,

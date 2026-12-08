@@ -1,6 +1,7 @@
 import AppKit
 import CmuxControlSocket
 import CmuxSettings
+import CmuxWorkspaces
 import SwiftUI
 
 /// The project board from inside the app: the set-up at launch and the New Project form.
@@ -179,6 +180,53 @@ enum WheelhouseProjects {
     @MainActor
     static func showNewProject() {
         WheelhouseNewProjectWindowController.shared.show()
+    }
+
+    /// Whether this build carries `proj`.
+    static var isAvailable: Bool { commandURL != nil }
+
+    /// Selects a project's workspace in `tabManager`'s window, or opens the project there
+    /// when it has none, as a closed project's row on the board does.
+    @MainActor
+    static func goToProject(slug: String, in tabManager: TabManager) {
+        if let workspace = tabManager.tabs.first(where: { WheelhouseSessions.project(of: $0) == slug }) {
+            tabManager.selectWorkspace(workspace)
+            return
+        }
+        runForBoard(
+            ["open", slug, "--focus"], home: WheelhouseSessions.home.path,
+            failure: String(localized: "wheelhouse.projects.openFailed", defaultValue: "The project was not opened."))
+    }
+
+    /// The lane `workspace` is in, from its workspace group.
+    @MainActor
+    static func lane(of workspace: Workspace, in tabManager: TabManager) -> Lane? {
+        guard let groupId = workspace.groupId,
+              let name = tabManager.workspaceGroups.first(where: { $0.id == groupId })?.name else { return nil }
+        return lanes.first { $0.title == name }
+    }
+
+    /// The lanes whose workspace group exists in `tabManager`'s window.
+    @MainActor
+    static func existingLanes(in tabManager: TabManager) -> [Lane] {
+        lanes.filter { lane in tabManager.workspaceGroups.contains { $0.name == lane.title } }
+    }
+
+    /// Moves a project's workspace to a lane and has `proj` write the lane into the project
+    /// file, as dropping its card on the board does. False when the workspace is not a
+    /// project's or the lane's group is missing.
+    @discardableResult
+    @MainActor
+    static func move(_ workspace: Workspace, toLane key: String, in tabManager: TabManager) -> Bool {
+        guard let slug = WheelhouseSessions.project(of: workspace),
+              let lane = lanes.first(where: { $0.key == key }),
+              let group = tabManager.workspaceGroups.first(where: { $0.name == lane.title }) else { return false }
+        tabManager.addWorkspaceToGroup(workspaceId: workspace.id, groupId: group.id)
+        runForBoard(
+            ["lane", slug, lane.key], home: WheelhouseSessions.home.path,
+            failure: String(
+                localized: "wheelhouse.projects.laneNotSaved", defaultValue: "The project file still names the old lane."))
+        return true
     }
 }
 

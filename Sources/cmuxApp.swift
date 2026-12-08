@@ -936,9 +936,7 @@ struct cmuxApp: App {
                     }
                 }
 
-                Button(String(localized: "wheelhouse.newProject.menu", defaultValue: "New Project…")) {
-                    WheelhouseProjects.showNewProject()
-                }
+                WheelhouseProjectMenu()
 
                 splitCommandButton(title: String(localized: "menu.file.newWorkspaceGroup", defaultValue: "New Workspace Group"), shortcut: menuShortcut(for: .newWorkspaceGroup)) {
                     _ = AppDelegate.shared?.createEmptyWorkspaceGroup(

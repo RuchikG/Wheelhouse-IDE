@@ -212,6 +212,20 @@ Design:
   folder, and optionally the lane, a summary and a command for the first terminal. A project
   whose workspace was closed stays listed under Closed and opens again with a click; Remove
   from board in its menu takes it off for good and keeps its file in an archive folder.
+- **From the keyboard.** In Wheelhouse IDE the command palette (⌘⇧P) has the board's
+  actions. **New Project…** opens the form. **Go to Project…** narrows the list to one **Go to
+  Project:** entry per project, named after it and showing its lane or Closed; choosing one
+  selects its workspace, opening the project first when it is closed. While a project is
+  selected there are also **New Agent on** its harness, **Start Project Agent on** its harness
+  (**Go to Project Agent** while it runs), **Update Project Memory**, **Open Project Memory**,
+  **Move Project to Lane:** for each other lane, and **Show** or **Hide Agents Panel**. Typing
+  "project", "agent", "lane", "memory" or "board" finds them, and each does what the same
+  button on the board or in the Agents panel does. None comes with a shortcut. To give one
+  a shortcut, use its twin in the File menu: New Project…, and under File > Project: Project
+  Agent, New Agent in Project, Update Project Memory, Open Project Memory, Move Project to Lane
+  and Show or Hide Agents Panel. In System Settings > Keyboard > Keyboard Shortcuts > App
+  Shortcuts, add a shortcut for Wheelhouse IDE with the item's exact title. Going to one
+  project has no menu item; ⌘⇧P and part of its name get there.
 - **A project is one small file:** name, lane, summary, repositories with their branch, links
   for the card, and agents to start. The form writes it; edit it by hand for the rest. Opening
   a project creates its workspace in the right lane, starts the agents, and gives it its own git

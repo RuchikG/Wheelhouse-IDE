@@ -59,6 +59,10 @@ DONE              —
   also shows them how to run a dev server or tests in a split beside them without taking your
   focus, and wait until it prints a line or ends (`proj run`, `proj wait`). For a project on an
   SSH host they run on the host, and its memory is kept there.
+- **From the keyboard.** The command palette (⌘⇧P) goes to any project, creates one, starts
+  agents, updates or opens the project memory, moves the project to another lane and shows or
+  hides the Agents panel. The same actions under File > Project can be given shortcuts in
+  System Settings.
 - **Code editor.** Text files open in [Monaco](https://microsoft.github.io/monaco-editor/), the
   editor from VS Code: syntax highlighting for about 80 languages, multiple cursors, find and
   replace, folding and a minimap.

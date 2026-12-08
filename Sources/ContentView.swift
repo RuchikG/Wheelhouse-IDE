@@ -7484,6 +7484,7 @@ struct ContentView: View {
         if case .updateAvailable = updateViewModel.effectiveState {
             snapshot.setBool(CommandPaletteContextKeys.updateHasAvailable, true)
         }
+        WheelhouseCommandPalette.addContext(to: &snapshot, tabManager: tabManager)
 
         return snapshot
     }
@@ -7563,6 +7564,7 @@ struct ContentView: View {
         contributions.append(contentsOf: Self.commandPaletteCloudCommandContributions())
         contributions.append(Self.commandPaletteCloudAvailabilityInfoContribution())
         contributions.append(contentsOf: Self.commandPaletteComputerUseContributions())
+        contributions.append(contentsOf: WheelhouseCommandPalette.contributions(tabManager: tabManager))
 
         contributions.append(
             CommandPaletteCommandContribution(
@@ -8920,6 +8922,9 @@ struct ContentView: View {
         }
         registerAgentChatCommandPaletteHandler(&registry)
         registerAgentLauncherCommandPaletteHandlers(&registry)
+        WheelhouseCommandPalette.registerHandlers(&registry, tabManager: tabManager) {
+            resetCommandPaletteListState(initialQuery: Self.commandPaletteCommandsPrefix + $0)
+        }
         registry.register(commandId: "palette.openFolder") {
             // Defer so the command palette dismisses before the modal sheet appears.
             DispatchQueue.main.async {

@@ -116,8 +116,10 @@ makes agent hooks on SSH hosts opt-in, and for the two checks (`Sources/cmuxApp.
 `Sources/TerminalSurfaceRuntimeWiring.swift`) that keep Computer Use off until asked for. The
 project board adds: two lines in `AppDelegate.applicationDidFinishLaunching` (the first-launch
 set-up and the Agents panel), the `wheelhouse.project.new` and `wheelhouse.proj.run` socket methods
-(`Sources/TerminalController.swift` and its capabilities list), the File > New Project… item and the form's window id in
-`Sources/cmuxApp.swift`, and two additions to the custom-sidebar package
+(`Sources/TerminalController.swift` and its capabilities list), the File menu's New Project… item and Project submenu
+(`Sources/WheelhouseProjectMenu.swift`) and the form's window id in `Sources/cmuxApp.swift`, three
+lines in `Sources/ContentView.swift` that add the board's actions to the command palette
+(`Sources/WheelhouseCommandPalette.swift`), and two additions to the custom-sidebar package
 (`Packages/macOS/CmuxSwiftRenderUI`): a `wheelhouse` global in `SidebarRuntime.js`, by which a
 sidebar knows it runs in this app and has it run `proj`, and `light|dark` colour pairs in `RenderStyle.swift`.
 The Agents panel (`Sources/WheelhouseAgents.swift`) adds the `wheelhouse.agents_panel.set` socket

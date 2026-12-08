@@ -192,6 +192,12 @@ enum WheelhouseAgentsPanel {
         evaluate()
     }
 
+    /// Whether the right sidebar shows the panel.
+    static var isOpen: Bool {
+        guard let state = AppDelegate.shared?.fileExplorerState else { return false }
+        return showsPanel(state)
+    }
+
     private static func showsPanel(_ state: FileExplorerState) -> Bool {
         state.isVisible && isShowing(state)
     }
@@ -359,6 +365,11 @@ enum WheelhouseSessions {
 
     static func project(of workspace: Workspace) -> String? {
         projects[workspace.customTitle ?? workspace.title]
+    }
+
+    /// Every project on the board: its name and its project file's name without the extension.
+    static var boardProjects: [(name: String, slug: String)] {
+        projects.map { (name: $0.key, slug: $0.value) }
     }
 
     static func list(for workspace: Workspace) -> WheelhouseSessionList {
@@ -910,7 +921,7 @@ enum WheelhouseProjectAgents {
         return fields
     }
 
-    private static func show(failure message: String, title: String? = nil) {
+    static func show(failure message: String, title: String? = nil) {
         let alert = NSAlert()
         alert.alertStyle = .warning
         alert.messageText = title ?? String(
