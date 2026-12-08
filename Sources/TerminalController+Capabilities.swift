@@ -284,6 +284,7 @@ extension TerminalController {
             "wheelhouse.session.open",
             "wheelhouse.remote_folder.open",
             "wheelhouse.agent.start",
+            "wheelhouse.agent.status",
             "wheelhouse.agent.memory",
             "feedback.open",
             "feedback.submit",

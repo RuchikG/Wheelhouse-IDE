@@ -104,6 +104,27 @@ Design:
   below). Only the name a process was called by and its first argument are looked at,
   and nothing of a command line is stored. The same list is used on SSH hosts, where the
   paths are the host's.
+
+  Claude Code and Codex report what they are doing through hooks the app installs. An agent on
+  any other harness in the list is shown on the board and in the Agents panel as soon as the
+  app finds its process in one of the project's terminals on this Mac, and leaves the list
+  when the process ends. Without hooks the app cannot tell what it is doing, so it shows as
+  idle, never as waiting on you. A harness that can run a command on its own events (hooks, a
+  notify command) can say more with `proj status`, which every terminal of the app has on its
+  path:
+
+  ```sh
+  proj status working 2>/dev/null || true                # a turn starts
+  proj status needs_input approval 2>/dev/null || true   # or question, plan
+  proj status idle 2>/dev/null || true                   # the turn is over
+  ```
+
+  The state holds until the next one or until the agent's process ends, except that `working`
+  falls back to idle after 30 minutes without another report, because a turn that is
+  interrupted often reports nothing. `proj status ended` takes the agent off the list while
+  its process keeps running. Outside a terminal of the app the command does nothing, and it
+  gives up after two seconds, so it never holds the harness up. It calls the socket method
+  `wheelhouse.agent.status` with `state`, `waiting_on` and the terminal's `surface_id`.
 - **Project agent.** Each project has an agent of its own at the top of the Agents panel. It is
   an ordinary session of your harness, started in the project's folder in a new tab named
   "Project agent", so it loads the folder's `CLAUDE.md` or `AGENTS.md` and your skills as any

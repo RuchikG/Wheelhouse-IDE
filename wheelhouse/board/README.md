@@ -109,6 +109,9 @@ proj harness set [<project>] <harness>
                            set it for every project, or for one project
 proj harness clear [<project>]
                            remove that setting
+proj status <working|idle|needs_input|ended> [approval|question|plan]
+                           from a harness's hook: what the agent in this terminal is doing;
+                           outside Wheelhouse IDE it does nothing
 proj link [<project>]      a project's links, one line per link kind
 proj link [<project>] <kind> <url>
                            set a project's link of that kind

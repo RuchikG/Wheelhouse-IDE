@@ -39,6 +39,10 @@ const usage = `proj - project workspaces on cmux
                              set it for every project, or for one project
   proj harness clear [<project>]
                              remove that setting
+  proj status <state> [<waiting on>]
+                             from a harness's hook: tell Wheelhouse IDE what the agent in this
+                             terminal is doing (working, idle, needs_input with approval, question
+                             or plan, ended); outside the app it does nothing
   proj link [<project>]      show a project's links, one per link kind
   proj link [<project>] <kind> <url>
                              set a project's link of that kind (the chip on its card)
@@ -66,6 +70,9 @@ func main() {
 	if len(os.Args) < 2 || os.Args[1] == "-h" || os.Args[1] == "--help" || os.Args[1] == "help" {
 		fmt.Print(usage)
 		return
+	}
+	if os.Args[1] == "status" {
+		os.Exit(cmdStatus(os.Args[2:], os.Getenv, os.Stderr))
 	}
 	if err := run(os.Args[1], os.Args[2:]); err != nil {
 		fmt.Fprintln(os.Stderr, "proj:", err)

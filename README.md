@@ -42,6 +42,8 @@ DONE              —
   by what it is doing, with the ones waiting on you first. While a project is selected, an
   Agents panel on the right shows each of its agents with its task and sub-agents; it collapses
   to an Agents button in the title bar. Agents on SSH hosts are listed with the local ones.
+  Claude Code and Codex say what they are doing as they come; an agent on any other harness
+  is listed while it runs, and a one-line hook (`proj status`) tells when it works or waits.
 - **Session history per project.** Every agent session started in a project is kept after it
   ends: which harness ran it, what it was asked first, when and for how long. The Agents panel
   lists them under the running agents; Resume opens a session again in a new tab with the

@@ -22,11 +22,12 @@ enum WheelhouseRemoteAgents {
     }
 
     static func merging(_ agents: [CustomSidebarAgentSnapshot], in workspace: Workspace) -> [CustomSidebarAgentSnapshot] {
-        let agents = WheelhouseAgentListCleanup.removingStale(agents, restoredBefore: restoredBefore) { pid in
+        var agents = WheelhouseAgentListCleanup.removingStale(agents, restoredBefore: restoredBefore) { pid in
             kill(pid_t(pid), 0) == 0 || errno == EPERM
         }
         let rows = roster.rows(workspaceID: workspace.id)
-        guard !rows.isEmpty else { return agents }
+        let seen = WheelhouseHarnessAgents.seen(in: workspace.id)
+        guard !rows.isEmpty || !seen.isEmpty else { return agents }
         var surfaceIdByPanelId: [UUID: UUID] = [:]
         for paneId in workspace.bonsplitController.allPaneIds {
             for tab in workspace.bonsplitController.tabs(inPane: paneId) {
@@ -34,12 +35,44 @@ enum WheelhouseRemoteAgents {
                 surfaceIdByPanelId[panelId] = tab.id.uuid
             }
         }
+        agents = WheelhouseHarnessAgentMerge.merge(
+            agents, seen: seen, reports: WheelhouseHarnessAgents.reports, surfaceIdByPanelId: surfaceIdByPanelId,
+            now: Date())
+        guard !rows.isEmpty else { return agents }
         let remote = rows.map { row in
             WheelhouseRemoteAgentState(
                 panelId: row.panelID, kind: row.kind, name: row.kind == "claude" ? "Claude" : row.kind.capitalized,
                 status: row.status, since: row.since)
         }
         return WheelhouseRemoteAgentMerge.merge(agents, remote: remote, surfaceIdByPanelId: surfaceIdByPanelId)
+    }
+}
+
+/// Agents of harnesses without hook integration: what the session scan last saw of them in
+/// each project's terminals, and the states their harnesses report (`wheelhouse.agent.status`).
+@MainActor
+enum WheelhouseHarnessAgents {
+    private(set) static var reports = WheelhouseAgentStatusReports()
+    private static var seenByWorkspace: [UUID: [WheelhouseSeenAgent]] = [:]
+
+    /// The agents seen in a workspace whose process still runs.
+    static func seen(in workspace: UUID) -> [WheelhouseSeenAgent] {
+        (seenByWorkspace[workspace] ?? []).filter { kill(pid_t($0.pid), 0) == 0 || errno == EPERM }
+    }
+
+    static func hasAgent(inPanel panel: UUID) -> Bool {
+        seenByWorkspace.values.contains { $0.contains { $0.panelId == panel } }
+    }
+
+    static func update(_ found: [UUID: [WheelhouseSeenAgent]]) {
+        seenByWorkspace = found
+        reports.settle(seen: found.values.flatMap { $0 }, now: Date())
+    }
+
+    /// Every reported state is taken in here.
+    @discardableResult
+    static func report(panelId: UUID, state: String, waitingOn: String?) -> WheelhouseAgentStatusReports.Change? {
+        reports.report(panelId: panelId, state: state, waitingOn: waitingOn, now: Date())
     }
 }
 
@@ -423,13 +456,17 @@ enum WheelhouseSessions {
     }
 
     private static func record() {
-        guard !projects.isEmpty, let manager = AppDelegate.shared?.tabManager else { return }
+        guard !projects.isEmpty, let manager = AppDelegate.shared?.tabManager else {
+            WheelhouseHarnessAgents.update([:])
+            return
+        }
         let now = Date()
         let index = SharedLiveAgentIndex.shared.currentIndexSchedulingRefresh()
         // Sessions restored at launch take a moment to show up again.
         let complete = now.timeIntervalSince(launchedAt) > 20
         var live: [String: [WheelhouseSessionObservation]] = [:]
         var tabs: [String: [String: UUID]] = [:]
+        var seen: [UUID: [WheelhouseSeenAgent]] = [:]
         // Projects whose host has not said yet which of its sessions are running.
         var unsettled: Set<String> = []
         for workspace in manager.tabs {
@@ -437,9 +474,11 @@ enum WheelhouseSessions {
             let observed = observations(in: workspace, index: index)
             live[project, default: []] += observed.sessions
             tabs[project, default: [:]].merge(observed.panels) { _, new in new }
+            if !observed.seen.isEmpty { seen[workspace.id] = observed.seen }
             if !observed.isComplete { unsettled.insert(project) }
         }
         panels = tabs
+        WheelhouseHarnessAgents.update(seen)
         WheelhouseProjectAgents.forget(tabsNotIn: manager.tabs.flatMap { $0.panels.keys })
         for project in Set(projects.values) {
             var history = history(project)
@@ -456,17 +495,18 @@ enum WheelhouseSessions {
         }
     }
 
-    /// The sessions running in a workspace. `isComplete` is false while a session that is
-    /// not listed may still be running: its host has not answered, or not lately.
+    /// The sessions running in a workspace, and every harness agent seen in its terminals.
+    /// `isComplete` is false while a session that is not listed may still be running: its
+    /// host has not answered, or not lately.
     private static func observations(
         in workspace: Workspace, index: RestorableAgentSessionIndex?
-    ) -> (sessions: [WheelhouseSessionObservation], isComplete: Bool, panels: [String: UUID]) {
+    ) -> (sessions: [WheelhouseSessionObservation], isComplete: Bool, panels: [String: UUID], seen: [WheelhouseSeenAgent]) {
         let host = workspace.remoteDisplayTarget
         if host != nil {
             // The host knows its sessions' ids, which the app's own view of a remote terminal lacks.
             switch WheelhouseRemoteSessionScan.answer(for: workspace) {
             case .pending:
-                return ([], false, [:])
+                return ([], false, [:], [])
             case .sessions(let sessions, let isCurrent):
                 let observed = sessions.map { session in
                     WheelhouseSessionObservation(
@@ -476,7 +516,7 @@ enum WheelhouseSessions {
                         role: session.role == WheelhouseProjectAgent.role ? session.role : nil,
                         transcript: session.transcript)
                 }
-                return (observed, isCurrent, [:])
+                return (observed, isCurrent, [:], [])
             case .unavailable:
                 break
             }
@@ -485,7 +525,9 @@ enum WheelhouseSessions {
         var position: [String: Int] = [:]
         var tabs: [String: UUID] = [:]
         let agents = workspace.customSidebarWorkspaceSnapshot(index: 0, selectedId: nil, unreadCount: 0).agents
-        for agent in agents where agent.status != "ended" && !agent.sessionId.hasPrefix("pending-") {
+        // An agent listed with no session id of its own is not a session to keep.
+        for agent in agents where agent.status != "ended" && !agent.sessionId.hasPrefix("pending-")
+            && !agent.sessionId.hasPrefix(WheelhouseHarnessAgentMerge.sessionPrefix) {
             if agent.sessionId.hasPrefix("remote:") {
                 found.append(WheelhouseSessionObservation(
                     id: agent.sessionId, kind: agent.kind, name: agent.name, title: agent.title, host: host))
@@ -507,17 +549,24 @@ enum WheelhouseSessions {
                     ?? resumeCommand(kind: agent.kind, sessionId: agent.sessionId, registration: indexed?.registration),
                 transcript: host != nil ? nil : agent.transcriptPath))
         }
-        guard host == nil else { return (found, true, [:]) }
+        guard host == nil else { return (found, true, [:], []) }
         var terminals: [UUID] = []
         for pane in workspace.bonsplitController.allPaneIds {
             for tab in workspace.bonsplitController.tabs(inPane: pane) {
                 if let panel = workspace.panelIdFromSurfaceId(tab.id) { terminals.append(panel) }
             }
         }
+        var seenAgents: [WheelhouseSeenAgent] = []
         // What the terminals' own processes say: any listed harness, and under which launcher.
         for panel in terminals {
             guard let tty = workspace.surfaceTTYNames[panel] else { continue }
-            for session in WheelhouseHarnessScan.sessions(onTTY: tty) {
+            for (agent, session) in WheelhouseHarnessScan.agents(onTTY: tty) {
+                seenAgents.append(WheelhouseSeenAgent(
+                    panelId: panel, pid: agent.process.pid, startedAt: agent.process.startedAt,
+                    program: agent.program.id, kind: agent.harness.id, name: agent.harness.name,
+                    sessionId: session?.id, title: session?.title, directory: agent.process.directory,
+                    transcript: session?.transcript))
+                guard let session else { continue }
                 let seen = position[session.id].map { found[$0] }
                 let observation = WheelhouseSessionObservation(
                     id: session.id, kind: session.harness.id, name: session.harness.name, sessionId: session.id,
@@ -553,7 +602,7 @@ enum WheelhouseSessions {
             else { continue }
             found[index].role = WheelhouseProjectAgent.role
         }
-        return (found, true, tabs)
+        return (found, true, tabs, seenAgents)
     }
 
     /// The harness's own way back into a session, from its kind and session id alone: the
@@ -1033,9 +1082,10 @@ enum WheelhouseHarnessScan {
     /// Every harness: the built-in ones and the user's list.
     static var all: [WheelhouseHarness] { harnesses }
 
-    static func sessions(onTTY tty: String) -> [Session] {
+    /// Every agent in a terminal, with its session once its id is known.
+    static func agents(onTTY tty: String) -> [(agent: WheelhouseHarnessAgent, session: Session?)] {
         let agents = WheelhouseHarnessMatch.agents(in: processes(onTTY: tty), harnesses: harnesses)
-        return agents.compactMap { agent in
+        return agents.map { agent in
             let key = "\(agent.process.pid)@\(Int(agent.process.startedAt))"
             var entry = known[key] ?? Known()
             // Looking a session up reads files, so it is not done on every pass.
@@ -1045,10 +1095,10 @@ enum WheelhouseHarnessScan {
                 if known.count > 256 { known.removeAll() }
                 known[key] = entry
             }
-            guard let id = entry.id else { return nil }
-            return Session(
+            guard let id = entry.id else { return (agent, nil) }
+            return (agent, Session(
                 id: id, harness: agent.harness, directory: agent.process.directory, title: entry.title,
-                transcript: entry.transcript)
+                transcript: entry.transcript))
         }
     }
 
@@ -1204,5 +1254,30 @@ extension TerminalController {
             return .err(code: "unavailable", message: refusal, data: nil)
         }
         return .ok(["started": true, "role": role.rawValue])
+    }
+
+    /// `wheelhouse.agent.status`: the state a harness's own hooks report for the agent in the
+    /// terminal `surface_id`, one of `WheelhouseAgentStatusReports.states`, with `waiting_on`
+    /// for `needs_input`. `agent_seen` says whether a harness agent is listed for that terminal
+    /// yet. On the main actor because the reports live with the sidebar data built there; the
+    /// work is a lookup and a dictionary write.
+    @MainActor
+    func v2WheelhouseAgentStatus(params: [String: Any]) -> V2CallResult {
+        let state = v2String(params, "state") ?? ""
+        let waitingOn = v2String(params, "waiting_on")
+        if let problem = WheelhouseAgentStatusReports.problem(state: state, waitingOn: waitingOn) {
+            return .err(code: "invalid_params", message: problem, data: nil)
+        }
+        guard let surfaceId = v2UUID(params, "surface_id"),
+              let tabManager = v2ResolveTabManager(params: params),
+              let workspace = v2ResolveWorkspace(params: params, tabManager: tabManager),
+              workspace.panels[surfaceId] != nil else {
+            return .err(code: "not_found", message: "no terminal with that surface_id", data: nil)
+        }
+        WheelhouseHarnessAgents.report(panelId: surfaceId, state: state, waitingOn: waitingOn)
+        return .ok([
+            "surface_id": surfaceId.uuidString, "state": state,
+            "agent_seen": WheelhouseHarnessAgents.hasAgent(inPanel: surfaceId),
+        ])
     }
 }
