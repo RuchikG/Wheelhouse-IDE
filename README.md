@@ -55,8 +55,10 @@ DONE              —
   repositories, earlier sessions) and keeps a short memory of what was decided and learned.
   **New agent** starts any other agent with that brief and memory, so it is ready for a task
   without being told the background again. Both are ordinary sessions of your harness in the
-  project's folder: they follow its `CLAUDE.md` or `AGENTS.md` and use your skills. For a
-  project on an SSH host they run on the host, and its memory is kept there.
+  project's folder: they follow its `CLAUDE.md` or `AGENTS.md` and use your skills. The brief
+  also shows them how to run a dev server or tests in a split beside them without taking your
+  focus, and wait until it prints a line or ends (`proj run`, `proj wait`). For a project on an
+  SSH host they run on the host, and its memory is kept there.
 - **Code editor.** Text files open in [Monaco](https://microsoft.github.io/monaco-editor/), the
   editor from VS Code: syntax highlighting for about 80 languages, multiple cursors, find and
   replace, folding and a minimap.

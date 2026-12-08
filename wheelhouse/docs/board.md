@@ -147,6 +147,16 @@ Design:
   this Mac names its tab after it with `proj name-tab`, and the panel shows it by that name.
   An agent you start by typing its command in a terminal is not given either file.
 
+  The brief of a project on this Mac also teaches its agents to use the terminal beside them:
+  `proj run` starts a dev server or a test run in a new split next to the agent without taking
+  your focus, and it or `proj wait` waits until the output matches a pattern or the command
+  ends, then prints the last lines (exit 0 on a match, 124 on timeout, 125 when the terminal
+  closed or the command ended first, else the command's own status). The brief also names
+  `cmux read-screen`, `cmux send` and `cmux close-surface` for those splits, and tells agents
+  to use only the terminals they started and to leave other agents' alone unless you ask. The
+  end of a command is known only for one `proj run` started, from the status its wrapper
+  script records; any other terminal can be waited on for a pattern only.
+
   The harness is yours to pick: the menu after "Agents start on" lists every harness with a
   `start` command, sets one for this project (`harness` in the project file) or for every
   project (`harness` in `config.yaml`); `proj harness` does the same from a terminal. Claude

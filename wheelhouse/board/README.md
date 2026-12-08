@@ -122,7 +122,19 @@ proj wt rm <project>       remove a project's worktrees (branches stay; refuses 
 proj check                 validate the project files
 proj name-tab <name>       name the tab this runs in; the name stays when the program in
                            the tab sets its own title
+proj run [--until <regex> | --exit] [--timeout <seconds>] [--tail <lines>] [--down] -- <command>
+                           run a command in a new split beside this terminal without taking
+                           focus and print the split's terminal; with --until, wait until its
+                           output matches, with --exit, until it ends, then print its last lines
+proj wait <terminal> (--until <regex> | --exit) [--timeout <seconds>] [--tail <lines>]
+                           wait on a terminal the same way; --exit only for one proj run started
 ```
+
+`proj run` and `proj wait` work in a terminal of Wheelhouse IDE and are what agents are told to
+use for dev servers and test runs. They exit 0 on a match, 124 on timeout, 125 when the terminal
+closed or the command ended before a match, and with the command's own status for `--exit`. The
+timeout defaults to 60 seconds and the tail to 20 lines. The command runs under `/bin/sh` in the
+current folder; one argument is taken as a command line, several as the words of one command.
 
 ## Projects
 

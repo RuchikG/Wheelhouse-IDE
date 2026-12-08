@@ -261,3 +261,40 @@ func TestOnlyANewAgentOnThisMacIsToldToNameItsTab(t *testing.T) {
 		t.Errorf("an agent on a host is told to run name-tab:\n%s", host)
 	}
 }
+
+func TestBriefTellsALocalAgentHowToRunThingsBesideIt(t *testing.T) {
+	cfg := testConfig(t)
+	m := briefManifest(t, cfg)
+	now := time.Unix(1_800_000_000, 0)
+	text := renderBrief(cfg, m, localPlace(cfg.home, m.Slug), nil, time.Time{}, now)
+	section := text[strings.Index(text, "## Terminals beside you"):]
+	section = section[:strings.Index(section, "\n## Rules")]
+	for _, want := range []string{
+		"proj run --until '<regex>' --timeout 120 -- <command>",
+		"proj run --exit --timeout 600 -- <command>",
+		"proj wait <terminal> --until '<regex>' or --exit",
+		"cmux read-screen --surface <terminal> --scrollback --lines 200",
+		"cmux send --surface <terminal> 'text\\n'",
+		"refused while a dialog is open",
+		"cmux close-surface --surface <terminal>",
+		"without taking the\nuser's focus",
+		"Use only the terminals you started",
+	} {
+		if !strings.Contains(section, want) {
+			t.Errorf("the section lacks %q:\n%s", want, section)
+		}
+	}
+	if lines := strings.Count(strings.TrimSpace(section), "\n"); lines > 15 {
+		t.Errorf("the section runs to %d lines", lines)
+	}
+	if strings.Index(text, "## What you can run") > strings.Index(text, "## Terminals beside you") {
+		t.Error("the section comes before What you can run")
+	}
+
+	host := renderBrief(cfg, m, remotePlace("build-box", "/home/me", "refunds"), nil, time.Time{}, now)
+	for _, unwanted := range []string{"## Terminals beside you", "proj run", "cmux send"} {
+		if strings.Contains(host, unwanted) {
+			t.Errorf("the brief for a host has %q:\n%s", unwanted, host)
+		}
+	}
+}

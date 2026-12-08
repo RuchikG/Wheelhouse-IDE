@@ -289,6 +289,7 @@ func renderBrief(cfg *config, m *Manifest, place briefPlace, sessions []sessionR
 			line("")
 			line("When proj is not on your PATH, it is %s.", exe)
 		}
+		terminalsSection(line)
 	}
 
 	line("")
@@ -298,6 +299,28 @@ func renderBrief(cfg *config, m *Manifest, place briefPlace, sessions []sessionR
 	line("- Ask the user before anything that changes the project or leaves this machine: a lane")
 	line("  move, a link, a commit, a push, a post.")
 	return b.String()
+}
+
+// terminalsSection tells an agent on this machine how to run things in splits of its own. cmux
+// is the app's own command line: its terminals have the app's copy first on their PATH.
+func terminalsSection(line func(string, ...any)) {
+	line("")
+	line("## Terminals beside you")
+	line("")
+	line("Run a dev server, tests or any long command in a split of your own, without taking the")
+	line("user's focus, then wait on it and read it:")
+	line("")
+	line("- proj run --until '<regex>' --timeout 120 -- <command>: wait until its output matches")
+	line("- proj run --exit --timeout 600 -- <command>: wait until it ends; exits with its status")
+	line("- proj run -- <command>: return at once; later proj wait <terminal> --until '<regex>' or --exit")
+	line("- cmux read-screen --surface <terminal> --scrollback --lines 200: read its output")
+	line("- cmux send --surface <terminal> 'text\\n': type into it (refused while a dialog is open there)")
+	line("- cmux close-surface --surface <terminal>: close it when you are done")
+	line("")
+	line("proj run prints the terminal first. A wait prints its last lines and exits 0 on a match,")
+	line("124 on timeout, 125 when it closed or ended first. Use only the terminals you started: read")
+	line("or type into any other, another agent's included, only when the user asks. When cmux is")
+	line("not on your PATH, it is $CMUX_BUNDLED_CLI_PATH.")
 }
 
 // cmdBrief writes a project's brief, creates its memory file when there is none, and prints

@@ -53,6 +53,14 @@ const usage = `proj - project workspaces on cmux
   proj check                 validate the manifests
   proj name-tab <name>       name the tab this runs in; the name stays when the program in the tab
                              sets its own title
+  proj run [--until <regex> | --exit] [--timeout <seconds>] [--tail <lines>] [--down] -- <command>
+                             run a command in a new split beside this terminal without taking focus
+                             and print its terminal; with --until, wait until its output matches,
+                             with --exit, until it ends, then print the last lines of its output
+  proj wait <terminal> (--until <regex> | --exit) [--timeout <seconds>] [--tail <lines>]
+                             wait on a terminal the same way; --exit only for one proj run started.
+                             Both exit 0 on a match, 124 on timeout, 125 when there is nothing left
+                             to wait for (closed, or ended before a match), else with the command's status
 
 Settings live in <home>/config.yaml (all optional); a WHEELHOUSE_* variable overrides the file:
   WHEELHOUSE_HOME              directory holding projects/ and config.yaml (default: ~/.config/wheelhouse)
@@ -75,14 +83,23 @@ func main() {
 		os.Exit(cmdStatus(os.Args[2:], os.Getenv, os.Stderr))
 	}
 	if err := run(os.Args[1], os.Args[2:]); err != nil {
+		var code exitStatus
+		if errors.As(err, &code) {
+			os.Exit(int(code))
+		}
 		fmt.Fprintln(os.Stderr, "proj:", err)
 		os.Exit(1)
 	}
 }
 
 func run(cmd string, args []string) error {
-	if cmd == "name-tab" {
+	switch cmd {
+	case "name-tab":
 		return cmdNameTab(args)
+	case "run":
+		return cmdRun(args)
+	case "wait":
+		return cmdWait(args)
 	}
 	firstRun := false
 	if cmd == "init" || cmd == "new" || cmd == "example" {
